@@ -65,7 +65,7 @@ struct AgencyView: View {
                 SectionTitle(text: "고충 접수", count: grievances.count)
                 GlassList {
                     ForEach(Array(grievances.enumerated()), id: \.element.id) { i, g in
-                        GrievanceRow(item: g)
+                        GrievanceRow(item: g, demoID: "griev.\(i)")
                         if i < grievances.count - 1 { Divider().opacity(0.35).padding(.leading, 56) }
                     }
                 }
@@ -80,6 +80,7 @@ struct AgencyView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 28)
         }
+        .demoScroll("agency")
         .screen()
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -87,6 +88,7 @@ struct AgencyView: View {
 
 struct GrievanceRow: View {
     let item: Grievance
+    var demoID: String = ""
     @State private var showOriginal = false
 
     private var symbol: String {
@@ -123,6 +125,7 @@ struct GrievanceRow: View {
                         .font(.caption.weight(.bold))
                         .buttonStyle(.plain)
                         .foregroundStyle(Theme.blue)
+                        .demo(demoID) { withAnimation(.smooth) { showOriginal.toggle() } }
                 }
             }
         }

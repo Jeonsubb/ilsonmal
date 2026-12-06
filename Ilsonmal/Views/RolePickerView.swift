@@ -43,6 +43,7 @@ struct RolePickerView: View {
                     VStack(spacing: 12) {
                         RoleCard(symbol: "storefront.fill", color: Theme.accent,
                                  title: "사장님으로 시작", subtitle: "가게 · 농가 · 공장") { state.role = .owner }
+                            .demo("role.owner") { state.role = .owner }
                         RoleCard(symbol: "person.fill", color: Theme.blue,
                                  title: "일하는 사람으로 시작", subtitle: "Người lao động · Worker") { state.role = .worker }
                         RoleCard(symbol: "building.columns.fill", color: Theme.gray,
@@ -136,6 +137,10 @@ struct BusinessTypePicker: View {
                             }
                             .buttonStyle(.plain)
                             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
+                            .demo("biz.\(it.0.rawValue)") {
+                                state.workplace = it.0
+                                withAnimation(.smooth) { state.ownerReady = true }
+                            }
                         }
                     }
                 }

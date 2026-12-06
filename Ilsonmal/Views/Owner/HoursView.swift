@@ -88,6 +88,7 @@ struct WorkerHoursCard: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.accent)
                 .glassEffect(.regular.interactive(), in: .circle)
+                .demo("pay.\(worker.id)") { state.route = .payslip(worker, nil) }
             }
         }
         .glassCard()

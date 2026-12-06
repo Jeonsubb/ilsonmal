@@ -22,6 +22,7 @@ struct CloseButton: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         Button { dismiss() } label: { Image(systemName: "xmark") }
+            .demo("close") { dismiss() }
     }
 }
 
@@ -160,6 +161,7 @@ struct PayslipSheet: View {
                     Text(worker.lang.native).tag(Lang?.some(worker.lang))
                 }
                 .pickerStyle(.segmented)
+                .demo("pay.lang") { withAnimation(.smooth) { lang = worker.lang } }
 
                 VStack(spacing: 6) {
                     Avatar(worker: worker, size: 52)
@@ -215,6 +217,7 @@ struct PayslipSheet: View {
             }
             .padding(16)
         }
+        .demoScroll("payslip")
         .screen()
         .navigationTitle(t("임금명세서", "Phiếu lương", "Payslip"))
         .navigationBarTitleDisplayMode(.inline)
@@ -303,6 +306,7 @@ struct InterpreterSheet: View {
                                 }
                                 .buttonStyle(.plain)
                                 .glassEffect(.regular.tint(Theme.accent).interactive(), in: .circle)
+                                .demo(it.id == list.first?.id ? "interp.call0" : "interp.other") { withAnimation(.smooth) { connected = it } }
                             }
                             .glassCard(radius: 26, padding: 14)
                         }

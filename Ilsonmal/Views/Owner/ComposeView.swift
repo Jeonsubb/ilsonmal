@@ -62,6 +62,7 @@ struct ComposeView: View {
                         }
                         .buttonStyle(.glassProminent)
                         .controlSize(.large)
+                        .demo("compose.make") { withAnimation(.smooth) { state.makeCard(); state.sentAt = nil } }
                     }
                     Divider().opacity(0.35)
                     RecipientsLine(workers: state.site.workers)
@@ -78,6 +79,7 @@ struct ComposeView: View {
                             }
                             .pickerStyle(.segmented)
                             .frame(width: 190)
+                            .demo("compose.lang") { withAnimation(.smooth) { previewLang = .en } }
                         }
                     }
                     .padding(.horizontal, 4)
@@ -88,6 +90,7 @@ struct ComposeView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 28)
         }
+        .demoScroll("compose")
         .screen()
         .navigationTitle("할 일 보내기")
 
@@ -237,6 +240,7 @@ struct SendBar: View {
             .controlSize(.large)
             .disabled(!card.isSendable)
             .sensoryFeedback(.success, trigger: state.sentAt)
+            .demo("compose.send") { withAnimation(.smooth) { state.sentAt = "09:12" } }
         }
     }
 }

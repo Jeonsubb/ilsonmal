@@ -211,6 +211,7 @@ struct AttentionRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .demo("att.\(String(describing: item.kind))") { open() }
     }
 
     private func open() {

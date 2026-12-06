@@ -88,6 +88,7 @@ struct WorkerTodayView: View {
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.tint(Theme.accent).interactive(), in: .capsule)
+                    .demo("worker.listen")
                     Button { withAnimation(.smooth) { showKorean.toggle() } } label: {
                         Text(showKorean ? "한국어 ✓" : "한국어").font(.caption.weight(.bold))
                             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -108,6 +109,7 @@ struct WorkerTodayView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 28)
         }
+        .demoScroll("workerToday")
         .screen()
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -132,6 +134,10 @@ struct AckButtons: View {
                     }
                     BigAck(symbol: "questionmark", title: "Chưa hiểu", color: Theme.blue,
                            selected: state.workerAck == .confused) {
+                        withAnimation(.smooth) { state.workerAck = .confused }
+                        state.route = .interpreter(state.me)
+                    }
+                    .demo("ack.confused") {
                         withAnimation(.smooth) { state.workerAck = .confused }
                         state.route = .interpreter(state.me)
                     }
@@ -191,9 +197,11 @@ struct WorkerClockView: View {
                         ClockButton(title: "Bắt đầu", symbol: "play.fill", time: state.clockIn, color: Theme.accent) {
                             state.clockIn = "10:58"
                         }
+                        .demo("clock.start") { withAnimation(.smooth) { state.clockIn = "10:58" } }
                         ClockButton(title: "Nghỉ", symbol: "cup.and.saucer.fill", time: state.breakAt, color: Theme.blue) {
                             state.breakAt = "14:30"
                         }
+                        .demo("clock.break") { withAnimation(.smooth) { state.breakAt = "14:30" } }
                         ClockButton(title: "Kết thúc", symbol: "stop.fill", time: state.clockOut, color: Theme.red) {
                             state.clockOut = "15:02"
                         }
