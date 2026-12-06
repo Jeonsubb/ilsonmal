@@ -49,19 +49,13 @@ struct WorkerTodayView: View {
                         Text("Xin chào, \(me.shortName)").font(.system(size: 32, weight: .heavy))
                     }
                     Spacer()
-                    Button {
-                        let text = card.steps.map { $0.line(.vi) }.joined(separator: ". ")
-                            + ". " + card.cautions.map { $0.vi }.joined(separator: ". ")
-                        Speaker.shared.speak(text, voice: "vi-VN")
-                    } label: {
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.title2).foregroundStyle(.white)
-                            .frame(width: 60, height: 60)
+                    Button { state.route = .workerProfile } label: {
+                        Avatar(worker: me, size: 46)
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Theme.accent).interactive(), in: .circle)
                 }
                 .padding(.horizontal, 4)
+                .padding(.top, 8)
 
                 if let s = Rules.limitStatus(me), s.willExceed {
                     HStack(spacing: 12) {
@@ -79,9 +73,20 @@ struct WorkerTodayView: View {
                     .glassCard(radius: 24, tint: Theme.orange, padding: 14)
                 }
 
-                HStack {
+                HStack(spacing: 8) {
                     Text("Việc hôm nay").font(.title3.weight(.bold))
                     Spacer()
+                    Button {
+                        let text = card.steps.map { $0.line(.vi) }.joined(separator: ". ")
+                            + ". " + card.cautions.map { $0.vi }.joined(separator: ". ")
+                        Speaker.shared.speak(text, voice: "vi-VN")
+                    } label: {
+                        Label("Nghe", systemImage: "speaker.wave.2.fill")
+                            .font(.caption.weight(.bold)).foregroundStyle(.white)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.tint(Theme.accent).interactive(), in: .capsule)
                     Button { withAnimation(.smooth) { showKorean.toggle() } } label: {
                         Text(showKorean ? "한국어 ✓" : "한국어").font(.caption.weight(.bold))
                             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -103,7 +108,7 @@ struct WorkerTodayView: View {
             .padding(.bottom, 28)
         }
         .screen()
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { RoleSwitchButton() } }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 

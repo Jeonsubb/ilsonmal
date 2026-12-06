@@ -23,26 +23,6 @@ struct OwnerTabs: View {
     }
 }
 
-struct WorkplaceMenu: View {
-    @Environment(AppState.self) private var state
-    var body: some View {
-        Menu {
-            ForEach(Workplace.allCases) { wp in
-                Button { withAnimation(.smooth) { state.workplace = wp } } label: {
-                    Label(wp.label, systemImage: wp.symbol)
-                }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: state.workplace.symbol)
-                Text(state.workplace.label)
-                Image(systemName: "chevron.down").font(.caption2.weight(.bold))
-            }
-            .font(.subheadline.weight(.semibold))
-        }
-    }
-}
-
 extension Worker {
     var todayState: AvatarState {
         if permit.isProblem { return .problem }
@@ -65,11 +45,13 @@ struct OwnerTodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("금요일 · 오전 9:10").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Text(site.name).font(.system(size: 34, weight: .heavy))
-                }
-                .padding(.horizontal, 4)
+                OwnerHeader()
+                    .padding(.top, 8)
+
+                Text("12월 11일 금요일")
+                    .font(.system(size: 30, weight: .heavy))
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
 
                 // 오늘 함께 일하는 사람
                 VStack(alignment: .leading, spacing: 14) {
@@ -126,10 +108,7 @@ struct OwnerTodayView: View {
             .padding(.bottom, 28)
         }
         .screen()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { WorkplaceMenu() }
-            ToolbarItem(placement: .topBarTrailing) { RoleSwitchButton() }
-        }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -204,6 +183,45 @@ struct AttentionRow: View {
         case .permit: state.route = .permit(item.worker)
         case .confused: state.route = .interpreter(item.worker)
         case .limit, .mismatch: state.ownerTab = .hours
+        }
+    }
+}
+
+
+/// 가게 로고 + 이름 + 알림 + 내 정보
+struct OwnerHeader: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        let site = state.site
+        HStack(spacing: 12) {
+            StoreLogo(workplace: site.workplace, name: site.name, size: 46)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(site.name).font(.headline)
+                Text("\(site.category) · \(site.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Button { state.route = .notifications } label: {
+                Image(systemName: "bell.fill")
+                    .font(.title3)
+                    .foregroundStyle(.primary)
+                    .frame(width: 46, height: 46)
+                    .overlay(alignment: .topTrailing) {
+                        Circle().fill(Theme.red).frame(width: 10, height: 10)
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .offset(x: -9, y: 9)
+                    }
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            Button { state.route = .settings } label: {
+                Image(systemName: "person.fill")
+                    .font(.title3)
+                    .foregroundStyle(.primary)
+                    .frame(width: 46, height: 46)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
         }
     }
 }

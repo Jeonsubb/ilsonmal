@@ -137,7 +137,7 @@ struct Glossary {
 
     static let packTask = TaskTerm(pattern: "포장|박스에\\s*담", ko: "포장", needsObject: true,
                                    vi: { vi("Đóng gói", $0) }, en: { en("Pack", $0) }, symbol: "shippingbox.fill")
-    static let carryTask = TaskTerm(pattern: "운반|옮기|날라|나르", ko: "운반", needsObject: true,
+    static let carryTask = TaskTerm(pattern: "운반|옮기|옮겨|날라|나르", ko: "운반", needsObject: true,
                                     vi: { vi("Chuyển", $0) }, en: { en("Carry", $0) }, symbol: "cart.fill")
 
     static let shop = Glossary(
@@ -148,7 +148,9 @@ struct Glossary {
                      vi: { _ in "Rửa bát" }, en: { _ in "Wash the dishes" }, symbol: "drop.circle.fill"),
             TaskTerm(pattern: "손질", ko: "손질", needsObject: true,
                      vi: { vi("Sơ chế", $0) }, en: { en("Prep", $0) }, symbol: "carrot.fill"),
-            TaskTerm(pattern: "닦|청소", ko: "닦기", needsObject: true,
+            TaskTerm(pattern: "청소", ko: "청소", needsObject: false,
+                     vi: { _ in "Dọn dẹp" }, en: { _ in "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
+            TaskTerm(pattern: "닦", ko: "닦기", needsObject: true,
                      vi: { $0.map { "Lau \($0)" } ?? "Dọn dẹp" }, en: { $0.map { "Wipe the \($0)" } ?? "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
             TaskTerm(pattern: "계산", ko: "계산", needsObject: false,
                      vi: { _ in "Thu ngân" }, en: { _ in "Handle payments" }, symbol: "creditcard.fill"),

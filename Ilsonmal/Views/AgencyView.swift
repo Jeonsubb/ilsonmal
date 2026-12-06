@@ -12,11 +12,13 @@ struct AgencyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("12월 11일 · 시연 데이터").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Text("광주 북구").font(.system(size: 34, weight: .heavy))
-                }
-                .padding(.horizontal, 4)
+                AgencyHeader()
+                    .padding(.top, 8)
+
+                Text("관내 외국인 일터")
+                    .font(.system(size: 30, weight: .heavy))
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
 
                 HStack(spacing: 16) {
                     Chart(sites, id: \.0) { s in
@@ -76,7 +78,7 @@ struct AgencyView: View {
             .padding(.bottom, 28)
         }
         .screen()
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { RoleSwitchButton() } }
+        .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -122,5 +124,31 @@ struct GrievanceRow: View {
             }
         }
         .glassCard(radius: 24, padding: 14)
+    }
+}
+
+
+struct AgencyHeader: View {
+    @Environment(AppState.self) private var state
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "building.columns.fill")
+                .font(.title3).foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(LinearGradient(colors: [Theme.blue.opacity(0.8), Theme.blue], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: .rect(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("광주 북구청").font(.headline)
+                Text("일자리경제과 · 외국인 노동 담당").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button { state.logout() } label: {
+                Image(systemName: "person.fill")
+                    .font(.title3).foregroundStyle(.primary)
+                    .frame(width: 46, height: 46)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+        }
     }
 }

@@ -15,6 +15,25 @@ struct ComposeView: View {
         @Bindable var state = state
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // 자주 보내는 할 일
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(state.site.templates, id: \.title) { t in
+                            Button {
+                                withAnimation(.smooth) { state.composeText = t.text; state.makeCard(); state.sentAt = nil }
+                            } label: {
+                                Label(t.title, systemImage: t.symbol)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(state.composeText == t.text ? Color.white : Color.primary)
+                                    .padding(.horizontal, 14).padding(.vertical, 9)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(state.composeText == t.text ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .capsule)
+                        }
+                    }
+                    .padding(2)
+                }
+
                 // 입력
                 VStack(alignment: .leading, spacing: 12) {
                     TextEditor(text: $state.composeText)
@@ -89,14 +108,7 @@ struct ComposeView: View {
         }
         .screen()
         .navigationTitle("할 일 보내기")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("기본 예시") { state.composeText = state.site.sample; state.makeCard() }
-                    Button("용어집에 없는 말 예시") { state.composeText = state.site.unknownSample; state.makeCard() }
-                } label: { Image(systemName: "ellipsis") }
-            }
-        }
+
     }
 }
 

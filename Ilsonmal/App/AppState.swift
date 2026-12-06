@@ -9,9 +9,15 @@ enum SheetRoute: Identifiable {
     case permit(Worker)
     case payslip(Worker, Lang?)
     case interpreter(Worker)
+    case settings
+    case notifications
+    case workerProfile
 
     var id: String {
         switch self {
+        case .settings: return "settings"
+        case .notifications: return "notifications"
+        case .workerProfile: return "workerProfile"
         case .permit(let w): return "permit-\(w.id)"
         case .payslip(let w, _): return "payslip-\(w.id)"
         case .interpreter(let w): return "interp-\(w.id)"
@@ -22,6 +28,8 @@ enum SheetRoute: Identifiable {
 @Observable
 final class AppState {
     var role: Role = .none
+    /// 사장님 가입 때 업종을 고른 뒤 true
+    var ownerReady = false
     var ownerTab: OwnerTab = .today
     var workerTab: WorkerTab = .today
     var workplace: Workplace = .shop {
@@ -47,6 +55,14 @@ final class AppState {
 
     func makeCard() { card = CardParser.parse(composeText, workplace: workplace) }
 
+    func logout() {
+        route = nil
+        role = .none
+        ownerReady = false
+        ownerTab = .today
+        workerTab = .today
+    }
+
     func worker(_ id: String) -> Worker? {
         Workplace.allCases.flatMap { DemoData.site($0).workers }.first { $0.id == id }
     }
@@ -56,7 +72,10 @@ final class AppState {
         let s = AppState()
         let d = UserDefaults.standard
         if let w = d.string(forKey: "workplace"), let wp = Workplace(rawValue: w) { s.workplace = wp }
-        if let r = d.string(forKey: "role"), let role = Role(rawValue: r) { s.role = role }
+        if let r = d.string(forKey: "role"), let role = Role(rawValue: r) {
+            s.role = role
+            s.ownerReady = role == .owner && d.string(forKey: "onboard") != "1"
+        }
         if let t = d.string(forKey: "tab") {
             if let ot = OwnerTab(rawValue: t) { s.ownerTab = ot }
             if let wt = WorkerTab(rawValue: t) { s.workerTab = wt }
@@ -74,6 +93,12 @@ final class AppState {
         if d.string(forKey: "help") == "sent" { s.helpSent = true }
         if let sh = d.string(forKey: "sheet") {
             let parts = sh.split(separator: ":").map(String.init)
+            switch sh {
+            case "settings": s.route = .settings
+            case "notifications": s.route = .notifications
+            case "profile": s.route = .workerProfile
+            default: break
+            }
             if parts.count == 2, let w = s.worker(parts[1]) {
                 switch parts[0] {
                 case "permit": s.route = .permit(w)

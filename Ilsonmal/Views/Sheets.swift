@@ -8,6 +8,9 @@ struct SheetHost: View {
             case .permit(let w): PermitSheet(worker: w)
             case .payslip(let w, let lang): PayslipSheet(worker: w, startLang: lang)
             case .interpreter(let w): InterpreterSheet(worker: w)
+            case .settings: SettingsSheet()
+            case .notifications: NotificationsSheet()
+            case .workerProfile: WorkerProfileSheet()
             }
         }
         .presentationDetents([.large])

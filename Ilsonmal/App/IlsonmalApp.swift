@@ -21,23 +21,13 @@ struct RootView: View {
         Group {
             switch state.role {
             case .none: RolePickerView()
-            case .owner: OwnerTabs()
+            case .owner:
+                if state.ownerReady { OwnerTabs() } else { BusinessTypePicker() }
             case .worker: WorkerTabs()
             case .agency: NavigationStack { AgencyView() }
             }
         }
         .animation(.smooth, value: state.role)
-    }
-}
-
-struct RoleSwitchButton: View {
-    @Environment(AppState.self) private var state
-    var body: some View {
-        Button {
-            state.role = .none
-        } label: {
-            Image(systemName: "arrow.left.arrow.right")
-        }
-        .accessibilityLabel("사용자 바꾸기")
+        .animation(.smooth, value: state.ownerReady)
     }
 }
