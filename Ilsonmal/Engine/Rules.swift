@@ -130,6 +130,15 @@ struct Attention: Identifiable {
     let action: String
     let kind: Kind
     enum Kind { case permit, limit, mismatch, confused }
+
+    var symbol: String {
+        switch kind {
+        case .permit: return "xmark.seal.fill"
+        case .limit: return "hourglass"
+        case .mismatch: return "clock.badge.exclamationmark.fill"
+        case .confused: return "questionmark.bubble.fill"
+        }
+    }
 }
 
 enum AttentionBuilder {
@@ -137,29 +146,29 @@ enum AttentionBuilder {
         var out: [Attention] = []
         for w in workers {
             if case .wrongPlace(let place) = w.permit {
-                out.append(Attention(worker: w, level: .red, title: "시간제취업 허가 근무처가 달라요",
-                                     detail: "허가서 근무처: \(place). 우리 가게 근무 전 변경 허가가 필요해요.",
-                                     action: "허가 확인", kind: .permit))
+                out.append(Attention(worker: w, level: .red, title: "허가 근무처가 달라요",
+                                     detail: place,
+                                     action: "확인", kind: .permit))
             }
             if let s = Rules.limitStatus(w), s.willExceed {
                 let dayName = w.planned.map { Rules.days[$0.day] } ?? ""
                 out.append(Attention(worker: w, level: .orange,
-                                     title: "\(s.scope) \(Rules.hours(s.used))/\(Rules.hours(s.limit))시간",
-                                     detail: "\(dayName)요일 예정 \(Rules.hours(s.planned))시간을 하면 허가 시간을 넘어요.",
-                                     action: "근무 조정", kind: .limit))
+                                     title: "허가 시간 초과 예정",
+                                     detail: "\(s.scope) \(Rules.hours(s.used))/\(Rules.hours(s.limit))h · \(dayName) +\(Rules.hours(s.planned))h",
+                                     action: "조정", kind: .limit))
             }
             let mm = Rules.mismatchDays(w)
             if !mm.isEmpty {
                 let d = mm.map { Rules.days[$0] }.joined(separator: "·")
                 let diff = Rules.total(w.selfHours) - Rules.total(w.ownerHours)
-                out.append(Attention(worker: w, level: .orange, title: "근무 기록이 달라요 (\(d))",
-                                     detail: "본인 기록이 \(Rules.hours(abs(diff)))시간 \(diff > 0 ? "많아요" : "적어요"). 명세서 전에 맞춰 주세요.",
-                                     action: "기록 확인", kind: .mismatch))
+                out.append(Attention(worker: w, level: .orange, title: "근무 기록이 달라요",
+                                     detail: "\(d) · 본인 기록 \(diff > 0 ? "+" : "-")\(Rules.hours(abs(diff)))h",
+                                     action: "맞추기", kind: .mismatch))
             }
             if w.ack == .confused {
-                out.append(Attention(worker: w, level: .blue, title: "\"모르겠음\"을 눌렀어요",
-                                     detail: "오늘 할 일을 다시 설명해 주세요. 통역사가 바로 연결돼요.",
-                                     action: "통역 연결", kind: .confused))
+                out.append(Attention(worker: w, level: .blue, title: "할 일을 이해 못 했어요",
+                                     detail: "\"모르겠음\" · 통역사 대기 중",
+                                     action: "통역", kind: .confused))
             }
         }
         return out.sorted { $0.level.rawValue < $1.level.rawValue }

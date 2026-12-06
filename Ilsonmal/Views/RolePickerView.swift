@@ -5,37 +5,41 @@ struct RolePickerView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("일손말")
-                        .font(.system(size: 40, weight: .bold))
-                    Text("외국인과 함께 일하는 작은 일터의\n말과 근무 기록을 한곳에.")
-                        .font(.title3)
+            VStack(spacing: 22) {
+                VStack(spacing: 14) {
+                    Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                        .font(.system(size: 42, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 96, height: 96)
+                        .background(
+                            LinearGradient(colors: [Theme.accent.opacity(0.8), Theme.accent],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: .rect(cornerRadius: 28))
+                        .shadow(color: Theme.accent.opacity(0.3), radius: 16, y: 8)
+                    Text("일손말").font(.system(size: 38, weight: .heavy))
+                    Text("말이 달라도 일은 같이")
+                        .font(.title3.weight(.medium))
                         .foregroundStyle(.secondary)
-                }
-                .padding(.top, 40)
-                .padding(.bottom, 18)
-                .padding(.horizontal, 4)
-
-                GlassEffectContainer(spacing: 14) {
-                    VStack(spacing: 14) {
-                        RoleCard(symbol: "storefront", title: "사장님",
-                                 subtitle: "가게 · 농가 · 공장",
-                                 detail: "오늘 할 일 보내기, 근무 기록, 허가 확인") { state.role = .owner }
-                        RoleCard(symbol: "person.fill", title: "일하는 사람",
-                                 subtitle: "Người lao động · Worker",
-                                 detail: "내 언어로 할 일 보기, 출퇴근, 도움 요청") { state.role = .worker }
-                        RoleCard(symbol: "building.columns", title: "기관 담당자",
-                                 subtitle: "시군 · 농협 · 지원센터",
-                                 detail: "관내 일터 현황, 고충 접수, 통역 연결") { state.role = .agency }
+                    HStack(spacing: 8) {
+                        ForEach(["한국어", "Tiếng Việt", "English"], id: \.self) { l in
+                            Text(l).font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .glassEffect(.regular, in: .capsule)
+                        }
                     }
                 }
+                .padding(.top, 36)
 
-                Text("시연용 가상 데이터")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 18)
+                GlassEffectContainer(spacing: 14) {
+                    VStack(spacing: 12) {
+                        RoleCard(symbol: "storefront.fill", color: Theme.accent,
+                                 title: "사장님", subtitle: "가게 · 농가 · 공장") { state.role = .owner }
+                        RoleCard(symbol: "person.fill", color: Theme.blue,
+                                 title: "일하는 사람", subtitle: "Người lao động · Worker") { state.role = .worker }
+                        RoleCard(symbol: "building.columns.fill", color: Theme.gray,
+                                 title: "기관 담당자", subtitle: "시군 · 농협 · 지원센터") { state.role = .agency }
+                    }
+                }
             }
             .padding(20)
         }
@@ -45,33 +49,29 @@ struct RolePickerView: View {
 
 struct RoleCard: View {
     let symbol: String
+    let color: Color
     let title: String
     let subtitle: String
-    let detail: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
-                Image(systemName: symbol)
-                    .font(.title2)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 52, height: 52)
-                    .glassEffect(.regular.tint(Theme.accent.opacity(0.15)), in: .circle)
+                Pictogram(symbol: symbol, color: color, size: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.title3.weight(.semibold)).foregroundStyle(.primary)
-                    Text(subtitle).font(.footnote.weight(.medium)).foregroundStyle(Theme.accent)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
+                    Text(title).font(.title3.weight(.bold)).foregroundStyle(.primary)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                Image(systemName: "arrow.right")
+                    .font(.headline)
+                    .foregroundStyle(color)
             }
-            .padding(18)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
     }
 }

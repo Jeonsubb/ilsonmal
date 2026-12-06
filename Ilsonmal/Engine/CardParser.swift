@@ -10,6 +10,7 @@ struct CardStep: Identifiable, Hashable {
     var taskVi: String
     var taskEn: String
     var until: String?
+    var symbol: String = "checklist"
 
     func line(_ lang: Lang) -> String {
         var s = lang == .vi ? taskVi : taskEn
@@ -122,7 +123,7 @@ enum CardParser {
                 let objVi = task.needsObject ? object?.vi : nil
                 let objEn = task.needsObject ? object?.en : nil
                 steps.append(CardStep(when: context, place: place, object: task.needsObject ? object : nil,
-                                      taskKo: task.ko, taskVi: task.vi(objVi), taskEn: task.en(objEn), until: until))
+                                      taskKo: task.ko, taskVi: task.vi(objVi), taskEn: task.en(objEn), until: until, symbol: task.symbol))
             } else if let until, !steps.isEmpty {
                 steps[steps.count - 1].until = until
             }

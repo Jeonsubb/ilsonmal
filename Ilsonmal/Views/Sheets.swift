@@ -26,9 +26,10 @@ struct CloseButton: View {
 
 struct CheckItem: Identifiable {
     let id = UUID()
+    let symbol: String
     let title: String
     let value: String
-    let ok: Bool?
+    let ok: Bool
 }
 
 struct PermitSheet: View {
@@ -36,25 +37,25 @@ struct PermitSheet: View {
 
     private var items: [CheckItem] {
         let v = worker.visa
-        var out = [CheckItem(title: "체류자격", value: "\(v.code) \(v.ko) · \(v.detail)", ok: true)]
+        var out = [CheckItem(symbol: "person.text.rectangle.fill", title: "체류자격", value: "\(v.code) \(v.ko)", ok: true)]
         if v.needsPermit {
             switch worker.permit {
             case .ok(let until):
-                out.append(CheckItem(title: "시간제취업 허가 근무처", value: "모아식당 (우리 가게)", ok: true))
-                out.append(CheckItem(title: "허가 기간", value: "\(until)까지", ok: true))
+                out.append(CheckItem(symbol: "storefront.fill", title: "허가 근무처", value: "우리 가게", ok: true))
+                out.append(CheckItem(symbol: "calendar", title: "허가 기간", value: "~ \(until)", ok: true))
             case .wrongPlace(let p):
-                out.append(CheckItem(title: "시간제취업 허가 근무처", value: p, ok: false))
-                out.append(CheckItem(title: "허가 기간", value: "2027.01.31까지", ok: true))
+                out.append(CheckItem(symbol: "storefront.fill", title: "허가 근무처", value: p, ok: false))
+                out.append(CheckItem(symbol: "calendar", title: "허가 기간", value: "~ 2027.01.31", ok: true))
             default: break
             }
             if let w = v.weekdayLimit {
-                out.append(CheckItem(title: "허용 시간", value: "평일 주 \(Int(w))시간 · 주말·방학 제한 없음", ok: true))
+                out.append(CheckItem(symbol: "hourglass", title: "허용 시간", value: "평일 주 \(Int(w))시간", ok: true))
             } else if let w = v.weeklyLimit {
-                out.append(CheckItem(title: "허용 시간", value: "주말·방학 포함 주 \(Int(w))시간", ok: true))
+                out.append(CheckItem(symbol: "hourglass", title: "허용 시간", value: "주 \(Int(w))시간", ok: true))
             }
-            out.append(CheckItem(title: "업종", value: "음식점 가능 · 제조·건설·배달은 원칙적으로 불가", ok: true))
+            out.append(CheckItem(symbol: "fork.knife", title: "업종", value: "음식점 가능", ok: true))
         } else {
-            out.append(CheckItem(title: "근무처 제한", value: v.detail, ok: true))
+            out.append(CheckItem(symbol: "mappin.and.ellipse", title: "근무처", value: v.detail, ok: true))
         }
         return out
     }
@@ -63,54 +64,58 @@ struct PermitSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    Avatar(worker: worker, size: 50)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(worker.name).font(.title2.bold())
-                        Text("\(worker.nameLocal) · \(worker.country)").font(.subheadline).foregroundStyle(.secondary)
-                    }
+            VStack(spacing: 16) {
+                VStack(spacing: 10) {
+                    Avatar(worker: worker, size: 64, state: blocked ? .problem : .ok)
+                    Text(worker.name).font(.title2.bold())
+                    Text("\(worker.nameLocal) · \(worker.country)").font(.subheadline).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 4)
+                .padding(.top, 4)
+
+                HStack(spacing: 14) {
+                    Pictogram(symbol: blocked ? "hand.raised.fill" : "checkmark.seal.fill",
+                              color: blocked ? Theme.red : Theme.accent, size: 52)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(blocked ? "아직 일하면 안 돼요" : "일해도 돼요")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(blocked ? Theme.red : Theme.accent)
+                        Text(blocked ? "근무처 변경 허가 먼저 · 약 10일" : "허가 시간 안에서 근무")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .glassCard(tint: blocked ? Theme.red : Theme.accent)
 
                 VStack(spacing: 0) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: it.ok == false ? "xmark.circle.fill" : "checkmark.circle.fill")
-                                .foregroundStyle(it.ok == false ? Theme.red : Theme.accent)
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(it.title).font(.footnote).foregroundStyle(.secondary)
-                                Text(it.value).font(.body.weight(.medium))
-                                    .foregroundStyle(it.ok == false ? Theme.red : .primary)
-                            }
-                            Spacer(minLength: 0)
+                        HStack(spacing: 14) {
+                            Image(systemName: it.symbol)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(it.ok ? Theme.accent : Theme.red)
+                                .frame(width: 28)
+                            Text(it.title).font(.subheadline).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(it.value).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(it.ok ? .primary : Theme.red)
+                                .multilineTextAlignment(.trailing)
+                            Image(systemName: it.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .foregroundStyle(it.ok ? Theme.accent : Theme.red)
                         }
-                        .padding(.vertical, 10)
-                        if i < items.count - 1 { Divider().opacity(0.5) }
+                        .padding(.vertical, 12)
+                        if i < items.count - 1 { Divider().opacity(0.4) }
                     }
                 }
                 .glassCard()
 
-                if blocked {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("근무 시작 전에 근무처 변경 허가가 필요해요", systemImage: "hand.raised.fill")
-                            .font(.headline).foregroundStyle(Theme.red)
-                        Text("다른 가게 허가로 우리 가게에서 일하면 사장님도 출입국관리법 위반이 돼요. 근로자가 하이코리아에서 근무처 변경 허가를 받은 뒤 시작해 주세요.")
-                            .font(.subheadline)
-                        Text("처리 약 10일 · 문의 1345 (외국인종합안내센터)")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .glassCard(tint: Theme.red)
-                } else {
-                    Label("지금 조건으로 근무할 수 있어요", systemImage: "checkmark.seal.fill")
-                        .font(.headline).foregroundStyle(Theme.accent)
-                        .glassCard(tint: Theme.accent)
+                HStack(spacing: 10) {
+                    Button {} label: { Label("하이코리아", systemImage: "safari").frame(maxWidth: .infinity) }
+                    Button {} label: { Label("1345 전화", systemImage: "phone.fill").frame(maxWidth: .infinity) }
                 }
+                .buttonStyle(.glass)
+                .controlSize(.large)
 
-                Text("2026년 법무부 체류민원 매뉴얼 기준 안내예요. 실제 허가 여부는 관할 출입국·외국인관서에서 확인해요.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                Text("2026년 법무부 매뉴얼 기준 · 최종 판단은 출입국·외국인관서")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
@@ -146,61 +151,64 @@ struct PayslipSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(spacing: 16) {
                 Picker("언어", selection: $lang) {
                     Text("한국어").tag(Lang?.none)
                     Text(worker.lang.native).tag(Lang?.some(worker.lang))
                 }
                 .pickerStyle(.segmented)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(t("2026년 11월 임금명세서 (초안)", "Phiếu lương tháng 11/2026 (bản nháp)", "Payslip, Nov 2026 (draft)"))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(worker.name + " · " + worker.nameLocal).font(.title2.bold())
+                VStack(spacing: 6) {
+                    Avatar(worker: worker, size: 52)
+                    Text(worker.name).font(.headline)
+                    Text(t("2026년 11월", "Tháng 11/2026", "Nov 2026")).font(.subheadline).foregroundStyle(.secondary)
                     Text(Rules.won(base + holiday))
-                        .font(.system(size: 36, weight: .bold)).monospacedDigit()
-                        .padding(.top, 4)
+                        .font(.system(size: 40, weight: .heavy)).monospacedDigit()
+                        .padding(.top, 2)
+                    Chip(text: t("초안 · 양쪽 확인 전", "Bản nháp", "Draft"), color: Theme.orange, symbol: "pencil")
                 }
-                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity)
+                .glassCard()
 
                 VStack(spacing: 0) {
-                    PayRow(title: t("기본급", "Lương cơ bản", "Base pay"),
-                           basis: "\(Rules.hours(monthHours))" + t("시간 × ", " giờ × ", " h × ") + Rules.won(Rules.minimumWage),
+                    PayRow(symbol: "clock.fill", color: Theme.accent,
+                           title: t("기본급", "Lương cơ bản", "Base pay"),
+                           basis: "\(Rules.hours(monthHours))h × \(Rules.won(Rules.minimumWage))",
                            amount: Rules.won(base))
-                    Divider().opacity(0.5)
-                    PayRow(title: t("주휴수당", "Phụ cấp ngày nghỉ tuần", "Weekly holiday pay"),
-                           basis: t("주 15시간 이상 · 4주", "Từ 15 giờ/tuần · 4 tuần", "15h+ per week · 4 weeks"),
+                    Divider().opacity(0.4)
+                    PayRow(symbol: "calendar.badge.plus", color: Theme.blue,
+                           title: t("주휴수당", "Phụ cấp nghỉ tuần", "Weekly holiday pay"),
+                           basis: t("주 15시간 이상 · 4주", "≥15 giờ/tuần · 4 tuần", "15h+/week · 4 weeks"),
                            amount: Rules.won(holiday))
-                    Divider().opacity(0.5)
-                    PayRow(title: t("공제", "Khấu trừ", "Deductions"),
-                           basis: t("소득세 등 (확정 시 계산)", "Thuế (tính khi chốt)", "Tax (calculated when final)"),
+                    Divider().opacity(0.4)
+                    PayRow(symbol: "minus.circle.fill", color: Theme.gray,
+                           title: t("공제", "Khấu trừ", "Deductions"),
+                           basis: t("확정 시 계산", "Tính khi chốt", "When final"),
                            amount: "–")
                 }
                 .glassCard()
 
                 if diff != 0 {
-                    Label(t("근로자 기록과 \(Rules.hours(abs(diff)))시간 차이 · 양쪽 확인 후 확정",
-                            "Khác \(Rules.hours(abs(diff))) giờ so với ghi chép của bạn · chốt sau khi hai bên xác nhận",
-                            "\(Rules.hours(abs(diff)))h differs from your record · finalized after both confirm"),
-                          systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.orange)
-                        .glassCard(radius: 18, tint: Theme.orange, padding: 12)
+                    HStack(spacing: 12) {
+                        Pictogram(symbol: "clock.badge.exclamationmark.fill", color: Theme.orange, size: 38)
+                        Text(t("기록 차이 \(Rules.hours(abs(diff)))시간 · 맞춘 뒤 확정",
+                               "Chênh \(Rules.hours(abs(diff))) giờ · chốt sau khi khớp",
+                               "\(Rules.hours(abs(diff)))h gap · settle first"))
+                            .font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 0)
+                    }
+                    .glassCard(radius: 22, tint: Theme.orange, padding: 12)
                 }
 
-                Button {
-                } label: {
-                    Text(t("양쪽 확인 후 보내기", "Xác nhận và gửi", "Confirm and send"))
-                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                Button {} label: {
+                    Label(t("양쪽 확인 후 보내기", "Xác nhận và gửi", "Confirm and send"), systemImage: "checkmark.seal.fill")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
 
-                Text(t("근로기준법 제48조에 따라 임금명세서를 교부해야 해요. 한국어본과 근로자 언어본을 함께 보내요. 시급은 2026년 최저임금 기준 예시예요.",
-                       "Theo Luật Lao động Hàn Quốc, chủ phải đưa phiếu lương. Bạn nhận cả bản tiếng Hàn và tiếng Việt.",
-                       "Employers must give a payslip under Korean labor law. You get both Korean and English versions."))
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                Text(t("근로기준법 제48조 · 2026년 최저임금 기준", "Luật Lao động Hàn Quốc Điều 48", "Labor Standards Act Art. 48"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
@@ -212,19 +220,22 @@ struct PayslipSheet: View {
 }
 
 struct PayRow: View {
+    let symbol: String
+    let color: Color
     let title: String
     let basis: String
     let amount: String
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(color).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium))
-                Text(basis).font(.footnote).foregroundStyle(.secondary)
+                Text(title).font(.body.weight(.semibold))
+                Text(basis).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(amount).font(.body.weight(.semibold)).monospacedDigit()
+            Text(amount).font(.body.weight(.bold)).monospacedDigit()
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
     }
 }
 
@@ -240,26 +251,30 @@ struct InterpreterSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(worker.name)님이 \"모르겠음\"을 눌렀어요").font(.title3.bold())
-                    Text("같은 언어를 쓰는 지역 통역사와 3분 통화로 바로 이어 드려요.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+            VStack(spacing: 18) {
+                // 3자 통화 그림
+                HStack(spacing: 0) {
+                    CallNode(symbol: "storefront.fill", label: "사장님", color: Theme.accent)
+                    Connector(active: connected != nil)
+                    CallNode(symbol: "person.wave.2.fill", label: connected?.name ?? "통역사", color: Theme.blue)
+                    Connector(active: connected != nil)
+                    CallNode(letter: String(worker.nameLocal.prefix(1)), label: worker.shortName, color: Theme.orange)
                 }
-                .padding(.horizontal, 4)
+                .padding(.top, 8)
 
                 if let c = connected {
-                    VStack(spacing: 10) {
-                        Image(systemName: "phone.connection.fill")
-                            .font(.system(size: 34)).foregroundStyle(Theme.accent)
-                            .frame(width: 76, height: 76)
-                            .glassEffect(.regular.tint(Theme.accent.opacity(0.18)), in: .circle)
-                        Text("\(c.name) 통역사와 연결됨").font(.headline)
-                        Text(String(format: "%d:%02d 남음", seconds / 60, seconds % 60))
-                            .font(.system(size: 34, weight: .bold)).monospacedDigit()
-                        Text("사장님 · \(worker.name) · 통역사 3자 통화").font(.footnote).foregroundStyle(.secondary)
-                        Button("통화 끝내기") { connected = nil; seconds = 180 }
-                            .buttonStyle(.glass)
+                    VStack(spacing: 6) {
+                        Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+                            .font(.system(size: 56, weight: .heavy)).monospacedDigit()
+                        Text("\(c.lang.ko) 통역 중").font(.headline).foregroundStyle(Theme.blue)
+                        Button { connected = nil; seconds = 180 } label: {
+                            Image(systemName: "phone.down.fill")
+                                .font(.title2).foregroundStyle(.white)
+                                .frame(width: 68, height: 68)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.tint(Theme.red).interactive(), in: .circle)
+                        .padding(.top, 10)
                     }
                     .frame(maxWidth: .infinity)
                     .glassCard()
@@ -267,32 +282,35 @@ struct InterpreterSheet: View {
                 } else {
                     VStack(spacing: 10) {
                         ForEach(list) { it in
-                            HStack(spacing: 12) {
-                                Image(systemName: "person.wave.2.fill")
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(width: 42, height: 42)
-                                    .glassEffect(.regular.tint(Theme.accent.opacity(0.12)), in: .circle)
-                                VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 14) {
+                                ZStack(alignment: .bottomTrailing) {
+                                    Pictogram(symbol: "person.wave.2.fill", color: Theme.blue, size: 50)
+                                    Circle().fill(Theme.accent).frame(width: 14, height: 14)
+                                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                                        .offset(x: 3, y: 3)
+                                }
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text(it.name).font(.headline)
-                                    Text("\(it.lang.ko) · \(it.intro)").font(.footnote).foregroundStyle(.secondary)
-                                    Text(it.area + (it.available ? " · 지금 가능" : "")).font(.caption).foregroundStyle(Theme.accent)
+                                    Text("\(it.lang.ko) · \(it.area)").font(.subheadline).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Button("연결") { withAnimation(.smooth) { connected = it } }
-                                    .buttonStyle(.glassProminent)
-                                    .controlSize(.small)
+                                Button { withAnimation(.smooth) { connected = it } } label: {
+                                    Image(systemName: "phone.fill").font(.headline).foregroundStyle(.white)
+                                        .frame(width: 48, height: 48)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffect(.regular.tint(Theme.accent).interactive(), in: .circle)
                             }
-                            .glassCard(radius: 22, padding: 14)
+                            .glassCard(radius: 26, padding: 14)
                         }
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("통역사는 지역 결혼이민자 중 교육을 받은 분들이에요. 건당 수당을 받아요.")
-                    Text("연결이 안 되면 외국인력상담센터 1577-0071, 외국인종합안내센터 1345")
+                HStack(spacing: 10) {
+                    Chip(text: "결혼이민자 통역사", color: Theme.blue, symbol: "person.2.fill")
+                    Chip(text: "3분 · 건당 수당", color: Theme.accent, symbol: "timer")
                 }
-                .font(.footnote).foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+                Text("연결 안 되면 1577-0071 · 1345").font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
@@ -300,5 +318,39 @@ struct InterpreterSheet: View {
         .navigationTitle("통역 연결")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
+    }
+}
+
+struct CallNode: View {
+    var symbol: String? = nil
+    var letter: String? = nil
+    let label: String
+    let color: Color
+    var body: some View {
+        VStack(spacing: 8) {
+            Group {
+                if let symbol {
+                    Image(systemName: symbol).font(.title2.weight(.semibold))
+                } else {
+                    Text(letter ?? "").font(.title2.weight(.bold))
+                }
+            }
+            .foregroundStyle(color)
+            .frame(width: 64, height: 64)
+            .glassEffect(.regular.tint(color.opacity(0.15)), in: .circle)
+            Text(label).font(.caption.weight(.semibold)).lineLimit(1)
+        }
+        .frame(width: 92)
+    }
+}
+
+struct Connector: View {
+    let active: Bool
+    var body: some View {
+        Capsule()
+            .fill(active ? Theme.accent : Color.primary.opacity(0.15))
+            .frame(height: 3)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 24)
     }
 }

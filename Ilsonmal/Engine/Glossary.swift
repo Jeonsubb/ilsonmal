@@ -35,6 +35,7 @@ struct Phrase: Hashable {
     let ko: String
     let vi: String
     let en: String
+    var symbol: String = "exclamationmark.triangle.fill"
     func text(_ lang: Lang) -> String { lang == .vi ? vi : en }
 }
 
@@ -58,6 +59,7 @@ struct TaskTerm {
     let needsObject: Bool
     let vi: (String?) -> String
     let en: (String?) -> String
+    var symbol: String = "checklist"
 }
 
 struct CautionTerm {
@@ -67,6 +69,16 @@ struct CautionTerm {
 
 enum When: String {
     case none, beforeOpen, morning, lunch, afternoon, evening, closing
+
+    var symbol: String {
+        switch self {
+        case .none: return "clock"
+        case .beforeOpen, .morning: return "sunrise.fill"
+        case .lunch: return "sun.max.fill"
+        case .afternoon: return "sun.haze.fill"
+        case .evening, .closing: return "sunset.fill"
+        }
+    }
 
     var phrase: Phrase? {
         switch self {
@@ -100,18 +112,18 @@ struct Glossary {
     }
 
     static let commonCautions: [CautionTerm] = [
-        CautionTerm(pattern: "상한|상처|무른|물러", phrase: Phrase(ko: "상한 것은 따로", vi: "Để riêng hàng bị hỏng", en: "Keep damaged ones separate")),
-        CautionTerm(pattern: "장갑", phrase: Phrase(ko: "장갑 착용", vi: "Đeo găng tay", en: "Wear gloves")),
-        CautionTerm(pattern: "물\\s*자주|물\\s*마", phrase: Phrase(ko: "물 자주 마시기", vi: "Uống nước thường xuyên", en: "Drink water often")),
-        CautionTerm(pattern: "그늘", phrase: Phrase(ko: "그늘에서 쉬기", vi: "Nghỉ trong bóng râm", en: "Rest in the shade")),
-        CautionTerm(pattern: "미끄러|젖", phrase: Phrase(ko: "미끄럼 조심", vi: "Cẩn thận sàn trơn", en: "Careful, the floor is slippery")),
-        CautionTerm(pattern: "뜨거", phrase: Phrase(ko: "뜨거운 것 조심", vi: "Cẩn thận đồ nóng", en: "Careful with hot items")),
-        CautionTerm(pattern: "칼", phrase: Phrase(ko: "칼 조심", vi: "Cẩn thận khi dùng dao", en: "Careful with knives")),
-        CautionTerm(pattern: "손\\s*씻", phrase: Phrase(ko: "손 씻기", vi: "Rửa tay", en: "Wash your hands")),
-        CautionTerm(pattern: "지게차", phrase: Phrase(ko: "지게차 조심, 통로로 다니기", vi: "Tránh xa xe nâng, đi đúng lối đi", en: "Stay clear of forklifts, use the walkway")),
-        CautionTerm(pattern: "안전화", phrase: Phrase(ko: "안전화 착용", vi: "Mang giày bảo hộ", en: "Wear safety shoes")),
-        CautionTerm(pattern: "안전모", phrase: Phrase(ko: "안전모 착용", vi: "Đội mũ bảo hộ", en: "Wear a hard hat")),
-        CautionTerm(pattern: "농약", phrase: Phrase(ko: "농약 친 곳 출입 금지", vi: "Không vào khu vừa phun thuốc", en: "Stay out of sprayed areas"))
+        CautionTerm(pattern: "상한|상처|무른|물러", phrase: Phrase(ko: "상한 것은 따로", vi: "Để riêng hàng bị hỏng", en: "Keep damaged ones separate", symbol: "trash.fill")),
+        CautionTerm(pattern: "장갑", phrase: Phrase(ko: "장갑 착용", vi: "Đeo găng tay", en: "Wear gloves", symbol: "hand.raised.fill")),
+        CautionTerm(pattern: "물\\s*자주|물\\s*마", phrase: Phrase(ko: "물 자주 마시기", vi: "Uống nước thường xuyên", en: "Drink water often", symbol: "drop.fill")),
+        CautionTerm(pattern: "그늘", phrase: Phrase(ko: "그늘에서 쉬기", vi: "Nghỉ trong bóng râm", en: "Rest in the shade", symbol: "sun.max.trianglebadge.exclamationmark")),
+        CautionTerm(pattern: "미끄러|젖", phrase: Phrase(ko: "미끄럼 조심", vi: "Cẩn thận sàn trơn", en: "Careful, the floor is slippery", symbol: "figure.fall")),
+        CautionTerm(pattern: "뜨거", phrase: Phrase(ko: "뜨거운 것 조심", vi: "Cẩn thận đồ nóng", en: "Careful with hot items", symbol: "flame.fill")),
+        CautionTerm(pattern: "칼", phrase: Phrase(ko: "칼 조심", vi: "Cẩn thận khi dùng dao", en: "Careful with knives", symbol: "scissors")),
+        CautionTerm(pattern: "손\\s*씻", phrase: Phrase(ko: "손 씻기", vi: "Rửa tay", en: "Wash your hands", symbol: "hands.sparkles.fill")),
+        CautionTerm(pattern: "지게차", phrase: Phrase(ko: "지게차 조심, 통로로 다니기", vi: "Tránh xa xe nâng, đi đúng lối đi", en: "Stay clear of forklifts, use the walkway", symbol: "exclamationmark.triangle.fill")),
+        CautionTerm(pattern: "안전화", phrase: Phrase(ko: "안전화 착용", vi: "Mang giày bảo hộ", en: "Wear safety shoes", symbol: "shoe.fill")),
+        CautionTerm(pattern: "안전모", phrase: Phrase(ko: "안전모 착용", vi: "Đội mũ bảo hộ", en: "Wear a hard hat", symbol: "person.crop.circle.badge.exclamationmark")),
+        CautionTerm(pattern: "농약", phrase: Phrase(ko: "농약 친 곳 출입 금지", vi: "Không vào khu vừa phun thuốc", en: "Stay out of sprayed areas", symbol: "nosign"))
     ]
 
     static let commonPlaces: [PlaceTerm] = [
@@ -124,26 +136,26 @@ struct Glossary {
     ]
 
     static let packTask = TaskTerm(pattern: "포장|박스에\\s*담", ko: "포장", needsObject: true,
-                                   vi: { vi("Đóng gói", $0) }, en: { en("Pack", $0) })
+                                   vi: { vi("Đóng gói", $0) }, en: { en("Pack", $0) }, symbol: "shippingbox.fill")
     static let carryTask = TaskTerm(pattern: "운반|옮기|날라|나르", ko: "운반", needsObject: true,
-                                    vi: { vi("Chuyển", $0) }, en: { en("Carry", $0) })
+                                    vi: { vi("Chuyển", $0) }, en: { en("Carry", $0) }, symbol: "cart.fill")
 
     static let shop = Glossary(
         tasks: [
             TaskTerm(pattern: "서빙", ko: "서빙", needsObject: false,
-                     vi: { _ in "Phục vụ món ăn" }, en: { _ in "Serve food to the tables" }),
+                     vi: { _ in "Phục vụ món ăn" }, en: { _ in "Serve food to the tables" }, symbol: "fork.knife"),
             TaskTerm(pattern: "설거지", ko: "설거지", needsObject: false,
-                     vi: { _ in "Rửa bát" }, en: { _ in "Wash the dishes" }),
+                     vi: { _ in "Rửa bát" }, en: { _ in "Wash the dishes" }, symbol: "drop.circle.fill"),
             TaskTerm(pattern: "손질", ko: "손질", needsObject: true,
-                     vi: { vi("Sơ chế", $0) }, en: { en("Prep", $0) }),
+                     vi: { vi("Sơ chế", $0) }, en: { en("Prep", $0) }, symbol: "carrot.fill"),
             TaskTerm(pattern: "닦|청소", ko: "닦기", needsObject: true,
-                     vi: { $0.map { "Lau \($0)" } ?? "Dọn dẹp" }, en: { $0.map { "Wipe the \($0)" } ?? "Clean up" }),
+                     vi: { $0.map { "Lau \($0)" } ?? "Dọn dẹp" }, en: { $0.map { "Wipe the \($0)" } ?? "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
             TaskTerm(pattern: "계산", ko: "계산", needsObject: false,
-                     vi: { _ in "Thu ngân" }, en: { _ in "Handle payments" }),
+                     vi: { _ in "Thu ngân" }, en: { _ in "Handle payments" }, symbol: "creditcard.fill"),
             TaskTerm(pattern: "주문\\s*받", ko: "주문 받기", needsObject: false,
-                     vi: { _ in "Nhận order" }, en: { _ in "Take orders" }),
+                     vi: { _ in "Nhận order" }, en: { _ in "Take orders" }, symbol: "list.clipboard.fill"),
             TaskTerm(pattern: "진열|재고", ko: "진열", needsObject: true,
-                     vi: { vi("Sắp xếp", $0) }, en: { en("Restock", $0) }),
+                     vi: { vi("Sắp xếp", $0) }, en: { en("Restock", $0) }, symbol: "square.stack.3d.up.fill"),
             packTask, carryTask
         ],
         objects: [
@@ -162,13 +174,13 @@ struct Glossary {
     static let farm = Glossary(
         tasks: [
             TaskTerm(pattern: "따(?!로)|수확|캐(?!비)", ko: "수확", needsObject: true,
-                     vi: { vi("Thu hoạch", $0) }, en: { en("Harvest", $0) }),
+                     vi: { vi("Thu hoạch", $0) }, en: { en("Harvest", $0) }, symbol: "basket.fill"),
             TaskTerm(pattern: "선별|골라", ko: "선별", needsObject: true,
-                     vi: { vi("Phân loại", $0) }, en: { en("Sort", $0) }),
+                     vi: { vi("Phân loại", $0) }, en: { en("Sort", $0) }, symbol: "line.3.horizontal.decrease.circle.fill"),
             TaskTerm(pattern: "제초|풀\\s*뽑|김매", ko: "제초", needsObject: false,
-                     vi: { _ in "Nhổ cỏ" }, en: { _ in "Pull the weeds" }),
+                     vi: { _ in "Nhổ cỏ" }, en: { _ in "Pull the weeds" }, symbol: "leaf.fill"),
             TaskTerm(pattern: "정식|모종", ko: "모종 심기", needsObject: true,
-                     vi: { $0.map { "Trồng cây con \($0)" } ?? "Trồng cây con" }, en: { $0.map { "Plant \($0) seedlings" } ?? "Plant seedlings" }),
+                     vi: { $0.map { "Trồng cây con \($0)" } ?? "Trồng cây con" }, en: { $0.map { "Plant \($0) seedlings" } ?? "Plant seedlings" }, symbol: "camera.macro"),
             packTask, carryTask
         ],
         objects: [
@@ -188,13 +200,13 @@ struct Glossary {
     static let factory = Glossary(
         tasks: [
             TaskTerm(pattern: "조립", ko: "조립", needsObject: true,
-                     vi: { vi("Lắp ráp", $0) }, en: { en("Assemble", $0) }),
+                     vi: { vi("Lắp ráp", $0) }, en: { en("Assemble", $0) }, symbol: "wrench.and.screwdriver.fill"),
             TaskTerm(pattern: "검사|검수", ko: "검사", needsObject: true,
-                     vi: { vi("Kiểm tra", $0) }, en: { en("Inspect", $0) }),
+                     vi: { vi("Kiểm tra", $0) }, en: { en("Inspect", $0) }, symbol: "magnifyingglass"),
             TaskTerm(pattern: "용접", ko: "용접", needsObject: true,
-                     vi: { vi("Hàn", $0) }, en: { en("Weld", $0) }),
+                     vi: { vi("Hàn", $0) }, en: { en("Weld", $0) }, symbol: "flame.fill"),
             TaskTerm(pattern: "청소|정리", ko: "정리", needsObject: false,
-                     vi: { _ in "Dọn dẹp" }, en: { _ in "Clean up" }),
+                     vi: { _ in "Dọn dẹp" }, en: { _ in "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
             packTask, carryTask
         ],
         objects: [
