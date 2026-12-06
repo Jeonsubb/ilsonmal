@@ -19,6 +19,7 @@ struct OwnerTabs: View {
                 NavigationStack { PeopleView() }
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(item: $state.route) { route in SheetHost(route: route) }
     }
 }
@@ -41,56 +42,59 @@ struct OwnerTodayView: View {
     private var site: Site { state.site }
     private var arrived: Int { site.workers.filter { $0.ack != .pending }.count }
     private var understood: Int { site.workers.filter { $0.ack == .understood }.count }
+    private var weekHours: Double { site.workers.map { Rules.total($0.ownerHours) }.reduce(0, +) }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 22) {
                 OwnerHeader()
-                    .padding(.top, 8)
+                    .padding(.top, 6)
 
-                Text("12월 11일 금요일")
-                    .font(.system(size: 30, weight: .heavy))
-                    .padding(.horizontal, 4)
-                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("12월 11일 금요일")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text("오늘 \(site.workers.count)명이 함께 일해요")
+                        .font(.system(size: 28, weight: .bold))
+                }
+                .padding(.horizontal, 4)
 
-                // 오늘 함께 일하는 사람
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Label("오늘 근무", systemImage: "person.2.fill").font(.headline)
-                        Spacer()
-                        Text("\(arrived)/\(site.workers.count)명")
-                            .font(.headline).monospacedDigit().foregroundStyle(Theme.accent)
-                    }
+                // 오늘 요약: 사람 + 숫자 세 개
+                VStack(spacing: 18) {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(site.workers) { w in
                             VStack(spacing: 8) {
-                                Avatar(worker: w, size: 52, state: w.todayState)
-                                Text(w.shortName).font(.caption.weight(.semibold)).lineLimit(1)
+                                Avatar(worker: w, size: 50, state: w.todayState)
+                                VStack(spacing: 1) {
+                                    Text(w.shortName).font(.caption.weight(.semibold)).lineLimit(1)
+                                    Text(w.statusLabel).font(.caption2.weight(.medium))
+                                        .foregroundStyle(w.statusColor)
+                                }
                             }
                             .frame(maxWidth: .infinity)
                         }
                     }
-                    HStack(spacing: 14) {
-                        Legend(color: Theme.accent, text: "이해함")
-                        Legend(color: Theme.blue, text: "모르겠음")
-                        Legend(color: Theme.red, text: "허가 문제")
-                        Legend(color: Theme.gray, text: "미출근")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .glassCard()
-
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        StatTile(symbol: "checkmark.bubble.fill", value: "\(understood)/\(site.workers.count)", label: "할 일 확인", color: Theme.accent)
-                        StatTile(symbol: "bell.badge.fill", value: "\(state.attentions.count)", label: "확인할 일", color: Theme.orange)
-                        StatTile(symbol: "clock.fill", value: Rules.hours(site.workers.map { Rules.total($0.ownerHours) }.reduce(0, +)) + "h", label: "이번 주 근무", color: Theme.blue)
+                    Divider().opacity(0.35)
+                    HStack(spacing: 0) {
+                        Metric(value: "\(arrived)/\(site.workers.count)", label: "출근")
+                        Divider().frame(height: 30).opacity(0.35)
+                        Metric(value: "\(understood)/\(site.workers.count)", label: "할 일 확인")
+                        Divider().frame(height: 30).opacity(0.35)
+                        Metric(value: Rules.hours(weekHours) + "h", label: "이번 주 근무")
                     }
                 }
+                .padding(.vertical, 18)
+                .padding(.horizontal, 12)
+                .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
 
-                SectionTitle(text: "확인할 일", count: state.attentions.count)
-                VStack(spacing: 10) {
-                    ForEach(state.attentions) { a in AttentionRow(item: a) }
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(text: "확인할 일", count: state.attentions.count)
+                    GlassList {
+                        ForEach(Array(state.attentions.enumerated()), id: \.element.id) { i, a in
+                            AttentionRow(item: a)
+                            if i < state.attentions.count - 1 { Divider().opacity(0.35).padding(.leading, 56) }
+                        }
+                    }
                 }
 
                 Button {
@@ -104,11 +108,45 @@ struct OwnerTodayView: View {
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 28)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 32)
         }
         .screen()
         .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+struct Metric: View {
+    let value: String
+    let label: String
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(label).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+extension Worker {
+    var statusLabel: String {
+        switch todayState {
+        case .ok: return "확인"
+        case .confused: return "모르겠음"
+        case .problem: return "허가 확인"
+        case .absent: return "출근 전"
+        }
+    }
+    var statusColor: Color {
+        switch todayState {
+        case .ok: return Theme.accent
+        case .confused: return Theme.blue
+        case .problem: return Theme.red
+        case .absent: return Theme.gray
+        }
     }
 }
 
@@ -155,27 +193,24 @@ struct AttentionRow: View {
         let color = Theme.color(item.level)
         Button { open() } label: {
             HStack(spacing: 14) {
-                Pictogram(symbol: item.symbol, color: color, size: 46)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(item.worker.name).font(.headline)
-                        Text(item.worker.visa.code).font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                    }
-                    Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(color)
-                    Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Pictogram(symbol: item.symbol, color: color, size: 42)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).font(.subheadline.weight(.semibold))
+                    Text("\(item.worker.name) · \(item.detail)")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
-                Spacer(minLength: 4)
+                Spacer(minLength: 6)
                 Text(item.action)
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(color)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .glassEffect(.regular.tint(color.opacity(0.15)).interactive(), in: .capsule)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
             }
-            .padding(12)
+            .padding(.vertical, 12)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
     }
 
     private func open() {
@@ -186,7 +221,6 @@ struct AttentionRow: View {
         }
     }
 }
-
 
 /// 가게 로고 + 이름 + 알림 + 내 정보
 struct OwnerHeader: View {

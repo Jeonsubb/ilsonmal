@@ -63,8 +63,11 @@ struct AgencyView: View {
                 }
 
                 SectionTitle(text: "고충 접수", count: grievances.count)
-                VStack(spacing: 10) {
-                    ForEach(grievances) { g in GrievanceRow(item: g) }
+                GlassList {
+                    ForEach(Array(grievances.enumerated()), id: \.element.id) { i, g in
+                        GrievanceRow(item: g)
+                        if i < grievances.count - 1 { Divider().opacity(0.35).padding(.leading, 56) }
+                    }
                 }
 
                 Button {} label: {
@@ -123,7 +126,7 @@ struct GrievanceRow: View {
                 }
             }
         }
-        .glassCard(radius: 24, padding: 14)
+        .padding(.vertical, 12)
     }
 }
 

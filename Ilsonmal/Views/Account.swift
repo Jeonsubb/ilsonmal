@@ -144,18 +144,22 @@ struct NotificationsSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                ForEach(items) { it in
-                    HStack(spacing: 12) {
-                        Pictogram(symbol: it.symbol, color: it.color, size: 40)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(it.title).font(.subheadline.weight(.semibold))
-                            Text(it.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("오늘").font(.headline).padding(.horizontal, 4)
+                GlassList {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                        HStack(spacing: 12) {
+                            Pictogram(symbol: it.symbol, color: it.color, size: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(it.title).font(.subheadline.weight(.semibold))
+                                Text(it.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            Text(it.time).font(.caption).foregroundStyle(.secondary)
                         }
-                        Spacer(minLength: 0)
-                        Text(it.time).font(.caption).foregroundStyle(.secondary)
+                        .padding(.vertical, 11)
+                        if i < items.count - 1 { Divider().opacity(0.35).padding(.leading, 52) }
                     }
-                    .glassCard(radius: 22, padding: 12)
                 }
             }
             .padding(16)

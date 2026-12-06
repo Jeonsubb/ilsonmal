@@ -17,6 +17,7 @@ struct WorkerTabs: View {
                 NavigationStack { WorkerHelpView() }
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(item: $state.route) { route in SheetHost(route: route) }
     }
 }

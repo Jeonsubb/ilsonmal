@@ -59,8 +59,8 @@ extension View {
         self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.18)) } ?? Glass.regular,
-                         in: .rect(cornerRadius: radius))
+            .glassEffect(tint.map { Glass.regular.tint($0.opacity(0.14)) } ?? Glass.regular,
+                         in: .rect(cornerRadius: radius, style: .continuous))
     }
 
     func screen() -> some View {
@@ -72,23 +72,33 @@ extension View {
 
 // MARK: - 공통 부품
 
-/// 작업·주의사항 픽토그램
+/// 작업·주의사항 아이콘 (연한 색 바탕 + 진한 기호)
 struct Pictogram: View {
     let symbol: String
     var color: Color? = nil
     var size: CGFloat = 52
+    var filled = false
 
     var body: some View {
         let c = color ?? Theme.tint(for: symbol)
         Image(systemName: symbol)
-            .font(.system(size: size * 0.44, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: size * 0.42, weight: .semibold))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(filled ? Color.white : c)
             .frame(width: size, height: size)
-            .background(
-                LinearGradient(colors: [c.opacity(0.80), c], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: .rect(cornerRadius: size * 0.3)
-            )
-            .shadow(color: c.opacity(0.25), radius: 6, y: 3)
+            .background(filled ? c : c.opacity(0.14), in: .rect(cornerRadius: size * 0.32, style: .continuous))
+    }
+}
+
+/// 여러 줄을 한 유리 묶음 안에 넣는 목록 (iOS 설정 앱처럼)
+struct GlassList<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
     }
 }
 
@@ -280,14 +290,16 @@ struct CautionChips: View {
     var body: some View {
         FlowLayout(spacing: 8) {
             ForEach(cautions, id: \.self) { c in
-                HStack(spacing: 8) {
-                    Pictogram(symbol: c.symbol, color: Theme.orange, size: 28)
+                HStack(spacing: 6) {
+                    Image(systemName: c.symbol)
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Theme.orange)
                     Text(lang.map { c.text($0) } ?? c.ko)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                 }
-                .padding(.leading, 5).padding(.trailing, 12).padding(.vertical, 5)
-                .glassEffect(.regular.tint(Theme.orange.opacity(0.12)), in: .capsule)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.orange.opacity(0.10), in: Capsule())
             }
         }
     }

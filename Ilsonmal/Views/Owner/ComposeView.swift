@@ -63,32 +63,14 @@ struct ComposeView: View {
                         .buttonStyle(.glassProminent)
                         .controlSize(.large)
                     }
+                    Divider().opacity(0.35)
+                    RecipientsLine(workers: state.site.workers)
                 }
                 .glassCard()
 
-                // 받는 사람
-                HStack(spacing: 10) {
-                    ForEach(state.site.workers) { w in
-                        VStack(spacing: 6) {
-                            ZStack(alignment: .topTrailing) {
-                                Avatar(worker: w, size: 44)
-                                Text(w.lang.rawValue.uppercased())
-                                    .font(.system(size: 9, weight: .heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 4).padding(.vertical, 2)
-                                    .background(Theme.blue, in: Capsule())
-                                    .offset(x: 6, y: -4)
-                            }
-                            Text(w.shortName).font(.caption2.weight(.semibold)).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.vertical, 4)
-
                 if let card = state.card {
                     HStack {
-                        Text("미리보기").font(.title3.weight(.bold))
+                        Text("근로자 화면 미리보기").font(.headline)
                         Spacer()
                         if langs.count > 1 {
                             Picker("언어", selection: $previewLang) {
@@ -120,25 +102,81 @@ struct CardPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(card.steps.enumerated()), id: \.element.id) { i, step in
-                StepTile(step: step, lang: lang, showKorean: showKorean)
+            if !card.steps.isEmpty {
+                GlassList {
+                    ForEach(Array(card.steps.enumerated()), id: \.element.id) { i, step in
+                        StepRowCompact(step: step, lang: lang, showKorean: showKorean)
+                        if i < card.steps.count - 1 { Divider().opacity(0.35).padding(.leading, 62) }
+                    }
+                }
             }
             if !card.cautions.isEmpty {
                 CautionChips(cautions: card.cautions, lang: lang)
-                    .padding(.top, 2)
             }
             if !card.unknown.isEmpty {
                 HStack(alignment: .top, spacing: 12) {
-                    Pictogram(symbol: "exclamationmark.bubble.fill", color: Theme.red, size: 44)
+                    Pictogram(symbol: "exclamationmark.bubble.fill", color: Theme.red, size: 42)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("용어집에 없는 말").font(.headline).foregroundStyle(Theme.red)
+                        Text("용어집에 없는 말이 있어요").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.red)
                         ForEach(card.unknown, id: \.self) { Text("“\($0)”").font(.subheadline) }
-                        Text("보내지 않았어요 · 다르게 말해 주세요")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Text("잘못 번역될 수 있어 보내지 않았어요").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .glassCard(radius: 22, tint: Theme.red, padding: 14)
+                .glassCard(radius: 24, tint: Theme.red, padding: 14)
             }
+        }
+    }
+}
+
+struct StepRowCompact: View {
+    let step: CardStep
+    let lang: Lang
+    var showKorean: Bool
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Pictogram(symbol: step.symbol, size: 48)
+            VStack(alignment: .leading, spacing: 3) {
+                if let w = step.when.phrase {
+                    Text(lang == .vi ? w.vi : w.en)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                Text(step.line(lang))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if showKorean {
+                    Text(step.koLine).font(.caption).foregroundStyle(.tertiary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 12)
+    }
+}
+
+struct RecipientsLine: View {
+    let workers: [Worker]
+    var body: some View {
+        let vi = workers.filter { $0.lang == .vi }.count
+        let en = workers.count - vi
+        HStack(spacing: 10) {
+            HStack(spacing: -10) {
+                ForEach(workers) { w in
+                    Text(String(w.nameLocal.prefix(1)))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 30, height: 30)
+                        .background(Color(red: 0.92, green: 0.96, blue: 0.94), in: .circle)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                }
+            }
+            Text("\(workers.count)명에게")
+                .font(.subheadline.weight(.semibold))
+            Spacer()
+            Text([vi > 0 ? "베트남어 \(vi)" : nil, en > 0 ? "영어 \(en)" : nil].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
         }
     }
 }
@@ -154,12 +192,9 @@ struct StepTile: View {
             Pictogram(symbol: step.symbol, size: big ? 64 : 54)
             VStack(alignment: .leading, spacing: 4) {
                 if let w = step.when.phrase {
-                    HStack(spacing: 4) {
-                        Image(systemName: step.when.symbol)
-                        Text(lang == .vi ? w.vi : w.en)
-                    }
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.accent)
+                    Text(lang == .vi ? w.vi : w.en)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
                 Text(step.line(lang))
                     .font(big ? .title3.weight(.bold) : .headline)
@@ -170,7 +205,7 @@ struct StepTile: View {
             }
             Spacer(minLength: 0)
         }
-        .glassCard(radius: 24, padding: 12)
+        .glassCard(radius: 26, padding: 14)
     }
 }
 
@@ -201,6 +236,7 @@ struct SendBar: View {
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .disabled(!card.isSendable)
+            .sensoryFeedback(.success, trigger: state.sentAt)
         }
     }
 }
