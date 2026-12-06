@@ -11,6 +11,7 @@ struct SheetHost: View {
             case .settings: SettingsSheet()
             case .notifications: NotificationsSheet()
             case .workerProfile: WorkerProfileSheet()
+            case .invite: InviteSheet()
             }
         }
         .presentationDetents([.large])
@@ -145,7 +146,9 @@ struct PayslipSheet: View {
     private var weeklyConfirmed: Double { worker.visa.weekdayLimit.map { min(weekly, $0) } ?? weekly }
     private var monthHours: Double { weeklyConfirmed * 4 }
     private var base: Int { Int(monthHours * Double(Rules.minimumWage)) }
-    private var holiday: Int { Rules.weeklyHolidayPay(weeklyHours: weeklyConfirmed) * 4 }
+    /// 농업(계절근로)은 근로기준법 제63조로 주휴 규정이 적용되지 않는다
+    private var agri: Bool { worker.visa.code == "E-8" }
+    private var holiday: Int { agri ? 0 : Rules.weeklyHolidayPay(weeklyHours: weeklyConfirmed) * 4 }
     private var diff: Double { Rules.total(worker.selfHours) - Rules.total(worker.ownerHours) }
 
     private func t(_ ko: String, _ vi: String, _ en: String) -> String {
@@ -183,8 +186,9 @@ struct PayslipSheet: View {
                     Divider().opacity(0.4)
                     PayRow(symbol: "calendar.badge.plus", color: Theme.blue,
                            title: t("주휴수당", "Phụ cấp nghỉ tuần", "Weekly holiday pay"),
-                           basis: t("주 15시간 이상 · 4주", "≥15 giờ/tuần · 4 tuần", "15h+/week · 4 weeks"),
-                           amount: Rules.won(holiday))
+                           basis: agri ? t("농업 · 근로기준법 제63조 적용 제외", "Nông nghiệp · không áp dụng", "Farming · not applicable")
+                                       : t("주 15시간 이상 · 4주", "≥15 giờ/tuần · 4 tuần", "15h+/week · 4 weeks"),
+                           amount: agri ? "–" : Rules.won(holiday))
                     Divider().opacity(0.4)
                     PayRow(symbol: "minus.circle.fill", color: Theme.gray,
                            title: t("공제", "Khấu trừ", "Deductions"),
@@ -248,16 +252,22 @@ struct PayRow: View {
 // MARK: - 통역 연결
 
 struct InterpreterSheet: View {
+    @Environment(AppState.self) private var state
     let worker: Worker
+    @State private var reason: String? = nil
     @State private var connected: Interpreter?
-    @State private var seconds = 180
+    @State private var ended = false
+    @State private var seconds = 0
 
     private var list: [Interpreter] { DemoData.interpreters.filter { $0.lang == worker.lang } }
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    private var workplace: Workplace {
+        state.site.workers.contains(worker) ? state.workplace : state.workerSite
+    }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: 16) {
                 // 3자 통화 그림
                 HStack(spacing: 0) {
                     CallNode(symbol: "storefront.fill", label: "사장님", color: Theme.accent)
@@ -268,25 +278,58 @@ struct InterpreterSheet: View {
                 }
                 .padding(.top, 8)
 
-                if let c = connected {
+                if ended {
+                    summary
+                } else if let c = connected {
                     VStack(spacing: 6) {
                         Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
                             .font(.system(size: 56, weight: .heavy)).monospacedDigit()
-                        Text("\(c.lang.ko) 통역 중").font(.headline).foregroundStyle(Theme.blue)
-                        Button { connected = nil; seconds = 180 } label: {
+                        Text("\(c.lang.ko) 통역 중 · \(reason ?? "일 설명")").font(.headline).foregroundStyle(Theme.blue)
+                        Text("통화가 끝나면 합의한 내용을 두 언어로 정리해 대화방에 남겨요")
+                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Button { endCall() } label: {
                             Image(systemName: "phone.down.fill")
                                 .font(.title2).foregroundStyle(.white)
                                 .frame(width: 68, height: 68)
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(Theme.red).interactive(), in: .circle)
+                        .demo("interp.end") { endCall() }
                         .padding(.top, 10)
                     }
                     .frame(maxWidth: .infinity)
                     .glassCard()
-                    .onReceive(timer) { _ in if seconds > 0 { seconds -= 1 } }
+                    .onReceive(timer) { _ in seconds += 1 }
                 } else {
-                    VStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("무슨 일인가요?").font(.headline).padding(.horizontal, 4)
+                        HStack(spacing: 8) {
+                            ForEach(Talk.reasons, id: \.self) { r in
+                                let on = reason == r.ko
+                                Button { withAnimation(.smooth) { reason = r.ko } } label: {
+                                    VStack(spacing: 6) {
+                                        Image(systemName: r.symbol).font(.title3)
+                                        Text(r.ko).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                                    }
+                                    .foregroundStyle(on ? .white : Theme.blue)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                    .contentShape(.rect)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffect(on ? .regular.tint(Theme.blue).interactive() : .regular.interactive(),
+                                             in: .rect(cornerRadius: 18, style: .continuous))
+                                .demo("interp.reason.\(r.ko)") { withAnimation(.smooth) { reason = r.ko } }
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("지금 연결할 수 있는 \(worker.lang.ko) 통역사").font(.headline)
+                            Spacer()
+                            Text("평균 40초").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 4)
                         ForEach(list) { it in
                             HStack(spacing: 14) {
                                 ZStack(alignment: .bottomTrailing) {
@@ -297,34 +340,74 @@ struct InterpreterSheet: View {
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(it.name).font(.headline)
-                                    Text("\(it.lang.ko) · \(it.area)").font(.subheadline).foregroundStyle(.secondary)
+                                    Text(it.intro).font(.subheadline).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Button { withAnimation(.smooth) { connected = it } } label: {
+                                Button { connect(it) } label: {
                                     Image(systemName: "phone.fill").font(.headline).foregroundStyle(.white)
                                         .frame(width: 48, height: 48)
                                 }
                                 .buttonStyle(.plain)
                                 .glassEffect(.regular.tint(Theme.accent).interactive(), in: .circle)
-                                .demo(it.id == list.first?.id ? "interp.call0" : "interp.other") { withAnimation(.smooth) { connected = it } }
+                                .demo(it.id == list.first?.id ? "interp.call0" : "interp.other") { connect(it) }
                             }
                             .glassCard(radius: 26, padding: 14)
                         }
                     }
-                }
 
-                HStack(spacing: 10) {
-                    Chip(text: "결혼이민자 통역사", color: Theme.blue, symbol: "person.2.fill")
-                    Chip(text: "3분 · 건당 수당", color: Theme.accent, symbol: "timer")
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "info.circle.fill").foregroundStyle(Theme.blue)
+                        Text("한국에 오래 산 결혼이민자 통역사가 전화로 함께해요. 평소 일은 번역 대화로, 임금·다침·계약처럼 중요한 이야기는 통역사와 정해요.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 6)
                 }
-                Text("연결 안 되면 1577-0071 · 1345").font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
         .screen()
-        .navigationTitle("통역 연결")
+        .navigationTitle("통역사 연결")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
+    }
+
+    private var summary: some View {
+        let lines = Talk.summary(workplace, reason: reason ?? "일 설명")
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("통화 요약", systemImage: "doc.text.fill").font(.headline).foregroundStyle(Theme.blue)
+                Spacer()
+                Text("\(seconds / 60)분 \(seconds % 60)초 · \(reason ?? "일 설명")").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("· " + l.ko).font(.subheadline.weight(.semibold))
+                    Text("  " + l.local).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Divider().opacity(0.4)
+            Label("사장님과 \(worker.shortName) 대화방에 두 언어로 저장했어요", systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+        }
+        .glassCard(radius: 26, tint: Theme.blue, padding: 16)
+        .transition(.opacity.combined(with: .scale(scale: 0.97)))
+    }
+
+    private func connect(_ it: Interpreter) {
+        if reason == nil { reason = "일 설명" }
+        withAnimation(.smooth) { connected = it }
+    }
+
+    private func endCall() {
+        if seconds < 60 { seconds = 154 }
+        let lines = Talk.summary(workplace, reason: reason ?? "일 설명")
+        let m = ChatMessage(fromOwner: true, ko: lines.map { $0.ko }.joined(separator: "\n"),
+                            vi: lines.map { $0.local }.joined(separator: "\n"),
+                            en: lines.map { $0.local }.joined(separator: "\n"),
+                            time: AppState.clock(), kind: .call)
+        state.chats[worker.id, default: []].append(m)
+        if worker.id == state.me.id { state.workerChat.append(m) }
+        withAnimation(.smooth) { ended = true }
     }
 }
 

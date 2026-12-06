@@ -11,15 +11,15 @@ struct PeopleView: View {
                     Button { state.route = .permit(w) } label: { PersonCard(worker: w) }
                         .buttonStyle(.plain)
                 }
-                Button {} label: {
+                Button { state.route = .invite } label: {
                     VStack(spacing: 10) {
                         Image(systemName: "plus")
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(Theme.accent)
                             .frame(width: 56, height: 56)
                             .glassEffect(.regular.tint(Theme.accent.opacity(0.12)), in: .circle)
-                        Text("사람 추가").font(.subheadline.weight(.semibold))
-                        Text("고용 전 확인").font(.caption).foregroundStyle(.secondary)
+                        Text("근로자 초대").font(.subheadline.weight(.semibold))
+                        Text("코드 · QR로 합류").font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, minHeight: 186)
                     .contentShape(.rect)

@@ -60,7 +60,11 @@ final class DemoDirector {
     /// 등록된 버튼 위치를 누른다. unit은 버튼 안 상대 위치.
     func tap(_ id: String, unit: UnitPoint = .center) async {
         let r = frames[id] ?? .zero
-        let p = CGPoint(x: r.minX + r.width * unit.x, y: r.minY + r.height * unit.y)
+        var p = CGPoint(x: r.minX + r.width * unit.x, y: r.minY + r.height * unit.y)
+        // 위아래가 뒤집힌 근로자 쪽 화면은 실제 보이는 자리로 옮긴다
+        if id == "face.worker", let h = frames["face.half.worker"] {
+            p = CGPoint(x: 2 * h.midX - p.x, y: 2 * h.midY - p.y)
+        }
         await tap(at: p) { fire(id) }
     }
 
@@ -83,8 +87,9 @@ final class DemoDirector {
         }
         // 탭바 버튼 위치 (iPhone 17 Pro, 402×874pt)
         func tab(_ i: Int, of n: Int) -> CGPoint {
-            n == 4 ? CGPoint(x: [74, 158, 243, 328][i], y: 822) : CGPoint(x: [140, 201, 263][i], y: 822)
+            n == 5 ? CGPoint(x: [63, 131, 200, 270, 338][i], y: 820) : CGPoint(x: [73, 158, 244, 329][i], y: 820)
         }
+        let d = SignupDraft.shared
 
         switch name {
         case "owner":
@@ -125,6 +130,108 @@ final class DemoDirector {
         case "agency":
             await at(4.6); scrollTo("agency", edge: nil, y: 330)
             await at(7.6); await tap("griev.0")
+
+        case "v2.signup":
+            await at(1.0); await tap("role.owner")
+            await at(2.0); await tap("su.type.farm")
+            await at(2.5); await type("010-2481-7730", into: { d.phone = $0 }, cps: 18)
+            await at(3.6); await tap("su.phone.send")
+            await at(4.3); await type("382915", into: { d.code = $0 }, cps: 10)
+            await at(5.2); await tap("su.phone.verify")
+            await at(6.0); await tap("su.store.next")
+            await at(6.7); await tap("su.terms.all")
+            await at(7.3); await tap("su.terms.done")
+
+        case "v2.join":
+            await at(0.9); await tap("wj.lang.vi")
+            await at(1.5); await type("GS4821", into: { d.invite = $0 }, cps: 10)
+            await at(2.5); await tap("wj.code.next")
+            await at(3.6); await tap("wj.confirm")
+            await at(4.2); await type("010-3917-5520", into: { d.wPhone = $0 }, cps: 20)
+            await at(5.0); await tap("wj.phone.send")
+            await at(5.4); await type("604117", into: { d.wCode = $0 }, cps: 10)
+            await at(6.3); await tap("wj.done")
+
+        case "v2.owner":
+            await at(10.0)
+            state.composeText = ""; state.card = nil; state.sentAt = nil
+            await tap(at: tab(1, of: 5)) { state.ownerTab = .compose }
+            await at(10.6); await type(state.site.sample) { state.composeText = $0 }
+            await at(14.0); await tap("compose.make")
+            await at(16.0); await tap("compose.lang", unit: UnitPoint(x: 0.76, y: 0.5))
+            await at(17.6); scrollTo("compose", edge: .bottom)
+            await at(18.6); await tap("compose.send")
+            await at(21.2); scrollTo("compose", edge: .top)
+            await at(21.8)
+            withAnimation(.smooth) { state.card = nil; state.sentAt = nil }
+            await type(state.site.unknownSample, into: { state.composeText = $0 }, cps: 14)
+            await at(23.6); await tap("compose.make")
+            await at(24.4); scrollTo("compose", edge: .bottom)
+            await at(31.0); await tap("coach.0")
+            await at(32.2); scrollTo("compose", edge: .bottom)
+
+        case "v2.worker":
+            await at(6.4); await tap("worker.listen")
+            await at(11.5); scrollTo("workerToday", edge: .bottom)
+            await at(13.0); await tap("ack.ok")
+            await at(14.0); scrollTo("workerToday", edge: .bottom)
+            await at(15.6); await tap("quiz.1")
+            await at(22.2); await tap(at: tab(1, of: 4)) { state.workerTab = .chat }
+            await at(26.0); await tap("wchat.quick.5")
+
+        case "v2.owner2":
+            state.send(to: "f1", ko: "손을 다쳤어요", vi: "Tôi bị thương ở tay", en: "I hurt my hand", fromOwner: false, urgent: true)
+            await at(0.9); await tap("chat.row.f1")
+            await at(3.2); await tap("thread.quick.0")
+            await at(6.3); await tap("thread.face")
+            await at(7.8); await tap("face.owner")
+            await at(10.4); await tap("face.worker")
+            await at(12.8); await tap("face.owner")
+            await at(15.0); await tap("face.close")
+            await at(15.9); await tap("thread.interp")
+            await at(18.4); await tap("interp.reason.다침·아픔")
+            await at(21.6); await tap("interp.call0")
+            await at(25.6); await tap("interp.end")
+
+        case "v2.agency":
+            await at(4.6); scrollTo("agency", edge: nil, y: 330)
+            await at(7.4); await tap("griev.1")
+
+        // ---- 문서용 화면 캡처 (손가락 표시 없이 상태만 맞춘다)
+        case "cap.phone":
+            let d = SignupDraft.shared
+            state.workplace = .farm; d.step = 1; d.phone = "010-2481-7730"; d.codeSent = true; d.code = "382915"
+        case "cap.store":
+            let d = SignupDraft.shared, s = DemoData.farm
+            state.workplace = .farm
+            d.storeName = s.name; d.ownerName = s.owner; d.regNo = "1187-4402-31"; d.address = s.place; d.step = 2
+        case "cap.invite":
+            state.workplace = .farm; SignupDraft.shared.step = 4
+        case "cap.join":
+            let d = SignupDraft.shared
+            d.wLang = .vi; d.invite = "GS4821"; d.wStep = 2
+        case "cap.agencylogin":
+            let d = SignupDraft.shared
+            d.agencyID = "goesan.agri02"; d.agencyPW = "password"
+        case "cap.bottom":
+            await at(0.6); scrollTo("compose", edge: .bottom); scrollTo("workerToday", edge: .bottom)
+        case "cap.chat":
+            state.chatWith = "f1"
+            await at(0.8)
+            state.send(to: "f1", ko: "손을 다쳤어요", vi: "Tôi bị thương ở tay", en: "I hurt my hand", fromOwner: false, urgent: true)
+        case "cap.wchat":
+            state.send(to: state.me.id, ko: "손을 다쳤어요", vi: "Tôi bị thương ở tay", en: "I hurt my hand", fromOwner: false, urgent: true)
+            state.workerChat.append(ChatMessage(fromOwner: true, ko: "다친 데는 괜찮아요?", vi: "Chỗ bị thương có sao không?", en: "Is your injury okay?", time: AppState.clock()))
+            state.workerChat.append(ChatMessage(fromOwner: true, ko: "병원에 같이 가요", vi: "Cùng đi bệnh viện nhé", en: "Let's go to the hospital together", time: AppState.clock()))
+        case "cap.face":
+            await at(0.8); fire("face.owner")
+            await at(2.6); fire("face.worker")
+        case "cap.reason":
+            await at(0.8); fire("interp.reason.임금·계약")
+        case "cap.summary":
+            await at(0.6); fire("interp.reason.임금·계약")
+            await at(1.2); fire("interp.call0")
+            await at(2.4); fire("interp.end")
 
         default: break
         }

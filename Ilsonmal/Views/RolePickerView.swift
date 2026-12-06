@@ -51,8 +51,16 @@ struct RolePickerView: View {
                     }
                 }
 
-                Text("시작하면 이용약관과 개인정보 처리방침에 동의하게 돼요")
-                    .font(.caption).foregroundStyle(.tertiary)
+                Button {
+                    SignupDraft.shared.reset()
+                    SignupDraft.shared.loginOnly = true
+                    SignupDraft.shared.step = 1
+                    state.role = .owner
+                } label: {
+                    Text("이미 쓰고 있어요 · ").foregroundStyle(.secondary) + Text("로그인").foregroundStyle(Theme.accent).bold()
+                }
+                .font(.subheadline)
+                .buttonStyle(.plain)
             }
             .padding(20)
         }
@@ -84,69 +92,5 @@ struct RoleCard: View {
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
-    }
-}
-
-/// 사장님 가입: 어떤 일터인지 고른다 (업종에 맞는 용어집과 체류 규정이 켜짐)
-struct BusinessTypePicker: View {
-    @Environment(AppState.self) private var state
-
-    private let items: [(Workplace, String, String, String)] = [
-        (.shop, "음식점 · 카페 · 편의점", "유학생 · 재외동포 알바", "fork.knife"),
-        (.farm, "농가 · 어가", "계절근로자", "leaf.fill"),
-        (.factory, "제조 · 조선 협력사", "고용허가 근로자", "shippingbox.fill")
-    ]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Button { state.role = .none } label: {
-                    Image(systemName: "chevron.left").font(.headline).foregroundStyle(.primary)
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("어떤 일터인가요?").font(.system(size: 30, weight: .heavy))
-                    Text("업종에 맞는 용어집과 체류 규정을 켜 드려요")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 4)
-
-                GlassEffectContainer(spacing: 12) {
-                    VStack(spacing: 12) {
-                        ForEach(items, id: \.0) { it in
-                            Button {
-                                state.workplace = it.0
-                                withAnimation(.smooth) { state.ownerReady = true }
-                            } label: {
-                                HStack(spacing: 16) {
-                                    Pictogram(symbol: it.3, size: 60)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(it.1).font(.title3.weight(.bold)).foregroundStyle(.primary)
-                                        Label(it.2, systemImage: "person.2.fill")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right").font(.headline).foregroundStyle(.tertiary)
-                                }
-                                .padding(16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
-                            .demo("biz.\(it.0.rawValue)") {
-                                state.workplace = it.0
-                                withAnimation(.smooth) { state.ownerReady = true }
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(20)
-        }
-        .screen()
     }
 }

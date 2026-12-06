@@ -21,7 +21,7 @@ struct CardStep: Identifiable, Hashable {
 
     var koLine: String {
         var parts: [String] = []
-        if let place { parts.append(place.ko + "에서") }
+        if let place { parts.append(place.ko + place.particle) }
         if let object { parts.append(object.ko) }
         parts.append(taskKo)
         var s = parts.joined(separator: " ")
@@ -38,11 +38,26 @@ struct WorkCard: Hashable {
     var steps: [CardStep]
     var cautions: [Phrase]
     var unknown: [String]
+    /// "대충", "알아서"처럼 번역해도 뜻이 전해지지 않는 말
+    var vague: [String] = []
 
-    var isSendable: Bool { !steps.isEmpty && unknown.isEmpty }
+    var isSendable: Bool { !steps.isEmpty && unknown.isEmpty && vague.isEmpty }
 }
 
 enum CardParser {
+    static let vagueWords = ["대충", "알아서", "적당히", "대강", "그거", "저거", "거기", "후딱"]
+
+    /// 일터 알림(폭염 등)이 있으면 관련 안전 안내를 카드에 붙인다
+    static func parse(_ text: String, site: Site) -> WorkCard {
+        var c = parse(text, workplace: site.workplace)
+        if site.alert != nil {
+            for p in Glossary.commonCautions where p.pattern.hasPrefix("물") || p.pattern == "그늘" {
+                if !c.cautions.contains(p.phrase) { c.cautions.append(p.phrase) }
+            }
+        }
+        return c
+    }
+
     private static func matches(_ text: String, _ pattern: String) -> Bool {
         text.range(of: pattern, options: .regularExpression) != nil
     }
@@ -134,6 +149,7 @@ enum CardParser {
                 unknown.append(seg)
             }
         }
-        return WorkCard(source: text, steps: steps, cautions: cautions, unknown: unknown)
+        let vague = CardParser.vagueWords.filter { text.contains($0) }
+        return WorkCard(source: text, steps: steps, cautions: cautions, unknown: unknown, vague: vague)
     }
 }

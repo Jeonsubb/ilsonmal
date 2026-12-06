@@ -12,6 +12,9 @@ struct OwnerTabs: View {
             Tab("할 일", systemImage: "paperplane.fill", value: OwnerTab.compose) {
                 NavigationStack { ComposeView() }
             }
+            Tab("대화", systemImage: "bubble.left.and.bubble.right.fill", value: OwnerTab.chat) {
+                NavigationStack { OwnerChatList() }
+            }
             Tab("근무", systemImage: "chart.bar.fill", value: OwnerTab.hours) {
                 NavigationStack { HoursView() }
             }
@@ -21,6 +24,7 @@ struct OwnerTabs: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(item: $state.route) { route in SheetHost(route: route) }
+        .fullScreenCover(isPresented: $state.faceToFace) { FaceToFaceView() }
     }
 }
 
@@ -59,6 +63,18 @@ struct OwnerTodayView: View {
                 }
                 .padding(.horizontal, 4)
 
+                if let a = site.alert {
+                    HStack(spacing: 12) {
+                        Pictogram(symbol: a.symbol, color: Theme.orange, size: 42)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.ko).font(.subheadline.weight(.bold))
+                            Text("폭염 안내가 할 일 카드에 자동으로 붙어요").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .glassCard(radius: 24, tint: Theme.orange, padding: 12)
+                }
+
                 // 오늘 요약: 사람 + 숫자 세 개
                 VStack(spacing: 18) {
                     HStack(alignment: .top, spacing: 0) {
@@ -78,7 +94,7 @@ struct OwnerTodayView: View {
                     HStack(spacing: 0) {
                         Metric(value: "\(arrived)/\(site.workers.count)", label: "출근")
                         Divider().frame(height: 30).opacity(0.35)
-                        Metric(value: "\(understood)/\(site.workers.count)", label: "할 일 확인")
+                        Metric(value: "\(understood)/\(site.workers.count)", label: "이해 확인")
                         Divider().frame(height: 30).opacity(0.35)
                         Metric(value: Rules.hours(weekHours) + "h", label: "이번 주 근무")
                     }
@@ -134,7 +150,7 @@ struct Metric: View {
 extension Worker {
     var statusLabel: String {
         switch todayState {
-        case .ok: return "확인"
+        case .ok: return "이해함"
         case .confused: return "모르겠음"
         case .problem: return "허가 확인"
         case .absent: return "출근 전"
@@ -230,9 +246,9 @@ struct OwnerHeader: View {
     var body: some View {
         let site = state.site
         HStack(spacing: 12) {
-            StoreLogo(workplace: site.workplace, name: site.name, size: 46)
+            StoreLogo(workplace: site.workplace, name: state.displayName, size: 46)
             VStack(alignment: .leading, spacing: 1) {
-                Text(site.name).font(.headline)
+                Text(state.displayName).font(.headline)
                 Text("\(site.category) · \(site.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)

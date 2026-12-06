@@ -51,6 +51,7 @@ struct PlaceTerm: Hashable {
     let ko: String
     let vi: String
     let en: String
+    var particle = "에서"
 }
 
 struct TaskTerm {
@@ -158,9 +159,12 @@ struct Glossary {
                      vi: { _ in "Nhận order" }, en: { _ in "Take orders" }, symbol: "list.clipboard.fill"),
             TaskTerm(pattern: "진열|재고", ko: "진열", needsObject: true,
                      vi: { vi("Sắp xếp", $0) }, en: { en("Restock", $0) }, symbol: "square.stack.3d.up.fill"),
+            TaskTerm(pattern: "버려|버리고|버리", ko: "버리기", needsObject: true,
+                     vi: { vi("Đổ", $0) }, en: { $0.map { "Throw away the \($0)" } ?? "Throw it away" }, symbol: "trash.fill"),
             packTask, carryTask
         ],
         objects: [
+            ObjectTerm(keys: ["남은 음식", "잔반"], ko: "남은 음식", vi: "thức ăn thừa", en: "leftover food"),
             ObjectTerm(keys: ["테이블"], ko: "테이블", vi: "bàn", en: "tables"),
             ObjectTerm(keys: ["양파"], ko: "양파", vi: "hành tây", en: "onions"),
             ObjectTerm(keys: ["채소", "야채"], ko: "채소", vi: "rau", en: "vegetables"),
@@ -169,7 +173,7 @@ struct Glossary {
             ObjectTerm(keys: ["진열대"], ko: "진열대", vi: "kệ hàng", en: "shelves"),
             ObjectTerm(keys: ["포장 주문", "배달"], ko: "포장 주문", vi: "đơn mang đi", en: "takeout orders")
         ],
-        places: commonPlaces,
+        places: [PlaceTerm(key: "음식물 쓰레기통", ko: "음식물 쓰레기통", vi: "vào thùng rác thực phẩm", en: "into the food waste bin", particle: "에")] + commonPlaces,
         cautions: commonCautions
     )
 
@@ -181,11 +185,17 @@ struct Glossary {
                      vi: { vi("Phân loại", $0) }, en: { en("Sort", $0) }, symbol: "line.3.horizontal.decrease.circle.fill"),
             TaskTerm(pattern: "제초|풀\\s*뽑|김매", ko: "제초", needsObject: false,
                      vi: { _ in "Nhổ cỏ" }, en: { _ in "Pull the weeds" }, symbol: "leaf.fill"),
+            TaskTerm(pattern: "뽑아|뽑고", ko: "뽑기", needsObject: true,
+                     vi: { vi("Nhổ", $0) }, en: { en("Pull out", $0) }, symbol: "leaf.arrow.triangle.circlepath"),
+            TaskTerm(pattern: "모아\\s*(둬|놔|두|놓)", ko: "모아 두기", needsObject: true,
+                     vi: { vi("Gom", $0) }, en: { en("Gather", $0) }, symbol: "square.stack.3d.down.right.fill"),
             TaskTerm(pattern: "정식|모종", ko: "모종 심기", needsObject: true,
                      vi: { $0.map { "Trồng cây con \($0)" } ?? "Trồng cây con" }, en: { $0.map { "Plant \($0) seedlings" } ?? "Plant seedlings" }, symbol: "camera.macro"),
             packTask, carryTask
         ],
         objects: [
+            ObjectTerm(keys: ["고추 줄기", "고춧대", "줄기"], ko: "고추 줄기", vi: "thân cây ớt", en: "chili stalks"),
+            ObjectTerm(keys: ["빈 박스", "빈 상자"], ko: "빈 박스", vi: "thùng rỗng", en: "empty boxes"),
             ObjectTerm(keys: ["고추"], ko: "고추", vi: "ớt", en: "chili peppers"),
             ObjectTerm(keys: ["딸기"], ko: "딸기", vi: "dâu tây", en: "strawberries"),
             ObjectTerm(keys: ["배추"], ko: "배추", vi: "cải thảo", en: "napa cabbage"),
@@ -195,7 +205,8 @@ struct Glossary {
             ObjectTerm(keys: ["토마토"], ko: "토마토", vi: "cà chua", en: "tomatoes"),
             ObjectTerm(keys: ["사과"], ko: "사과", vi: "táo", en: "apples")
         ],
-        places: commonPlaces,
+        places: [PlaceTerm(key: "창고 앞", ko: "창고 앞", vi: "trước kho", en: "in front of the storeroom", particle: "에"),
+                 PlaceTerm(key: "밭 입구", ko: "밭 입구", vi: "ở đầu ruộng", en: "at the field entrance")] + commonPlaces,
         cautions: commonCautions
     )
 

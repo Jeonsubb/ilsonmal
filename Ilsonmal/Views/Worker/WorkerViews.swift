@@ -10,6 +10,9 @@ struct WorkerTabs: View {
             Tab("Hôm nay", systemImage: "house.fill", value: WorkerTab.today) {
                 NavigationStack { WorkerTodayView() }
             }
+            Tab("Tin nhắn", systemImage: "bubble.left.and.bubble.right.fill", value: WorkerTab.chat) {
+                NavigationStack { WorkerChatView() }
+            }
             Tab("Giờ làm", systemImage: "clock.fill", value: WorkerTab.clock) {
                 NavigationStack { WorkerClockView() }
             }
@@ -39,14 +42,14 @@ struct WorkerTodayView: View {
     @State private var showKorean = false
 
     private var me: Worker { state.me }
-    private var card: WorkCard { CardParser.parse(DemoData.shop.sample, workplace: .shop) }
+    private var card: WorkCard { CardParser.parse(state.mySite.sample, site: state.mySite) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Thứ Sáu · Moa").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Text("Thứ Sáu · \(state.mySite.name)").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                         Text("Xin chào, \(me.shortName)").font(.system(size: 32, weight: .heavy))
                     }
                     Spacer()
@@ -57,6 +60,15 @@ struct WorkerTodayView: View {
                 }
                 .padding(.horizontal, 4)
                 .padding(.top, 8)
+
+                if let a = state.mySite.alert {
+                    HStack(spacing: 12) {
+                        Pictogram(symbol: a.symbol, color: Theme.orange, size: 42)
+                        Text(me.lang == .vi ? a.vi : a.en).font(.headline).foregroundStyle(Theme.orange)
+                        Spacer(minLength: 0)
+                    }
+                    .glassCard(radius: 24, tint: Theme.orange, padding: 12)
+                }
 
                 if let s = Rules.limitStatus(me), s.willExceed {
                     HStack(spacing: 12) {
@@ -120,17 +132,25 @@ struct AckButtons: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            if state.workerAck == .understood {
-                Label("Đã báo chủ quán", systemImage: "checkmark.circle.fill")
+            if state.quiz == .asking || state.quiz == .missed {
+                QuizCard()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            if state.quiz == .passed {
+                Label("Hiểu đúng · Đã báo chủ", systemImage: "checkmark.seal.fill")
                     .font(.headline).foregroundStyle(Theme.accent)
                     .frame(maxWidth: .infinity)
                     .glassCard(radius: 22, tint: Theme.accent, padding: 12)
+                    .transition(.opacity)
             }
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     BigAck(symbol: "hand.thumbsup.fill", title: "Tôi hiểu", color: Theme.accent,
                            selected: state.workerAck == .understood) {
-                        withAnimation(.smooth) { state.workerAck = .understood }
+                        withAnimation(.smooth) { state.workerAck = .understood; if state.quiz == .none { state.quiz = .asking } }
+                    }
+                    .demo("ack.ok") {
+                        withAnimation(.smooth) { state.workerAck = .understood; if state.quiz == .none { state.quiz = .asking } }
                     }
                     BigAck(symbol: "questionmark", title: "Chưa hiểu", color: Theme.blue,
                            selected: state.workerAck == .confused) {
@@ -174,10 +194,26 @@ struct BigAck: View {
 struct WorkerClockView: View {
     @Environment(AppState.self) private var state
     private var me: Worker { state.me }
+    private var startTime: String { state.workerSite == .shop ? "10:58" : "06:02" }
+    private var breakTime: String { state.workerSite == .shop ? "14:30" : "12:00" }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
+                if Rules.limitStatus(me) == nil {
+                    let mine = Rules.total(me.selfHours), boss = Rules.total(me.ownerHours)
+                    VStack(spacing: 8) {
+                        Text(Rules.hours(mine)).font(.system(size: 64, weight: .heavy)).monospacedDigit()
+                        Text("giờ tuần này · tôi ghi").font(.headline).foregroundStyle(.secondary)
+                        if mine != boss {
+                            Label("Chủ ghi \(Rules.hours(boss)) giờ · chênh \(Rules.hours(mine - boss)) giờ", systemImage: "exclamationmark.circle.fill")
+                                .font(.subheadline.weight(.bold)).foregroundStyle(Theme.orange)
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(Theme.orange.opacity(0.12), in: .capsule)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                }
                 if let s = Rules.limitStatus(me) {
                     let c = s.willExceed ? Theme.orange : Theme.accent
                     ZStack {
@@ -195,13 +231,13 @@ struct WorkerClockView: View {
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
                         ClockButton(title: "Bắt đầu", symbol: "play.fill", time: state.clockIn, color: Theme.accent) {
-                            state.clockIn = "10:58"
+                            state.clockIn = startTime
                         }
-                        .demo("clock.start") { withAnimation(.smooth) { state.clockIn = "10:58" } }
+                        .demo("clock.start") { withAnimation(.smooth) { state.clockIn = startTime } }
                         ClockButton(title: "Nghỉ", symbol: "cup.and.saucer.fill", time: state.breakAt, color: Theme.blue) {
-                            state.breakAt = "14:30"
+                            state.breakAt = breakTime
                         }
-                        .demo("clock.break") { withAnimation(.smooth) { state.breakAt = "14:30" } }
+                        .demo("clock.break") { withAnimation(.smooth) { state.breakAt = breakTime } }
                         ClockButton(title: "Kết thúc", symbol: "stop.fill", time: state.clockOut, color: Theme.red) {
                             state.clockOut = "15:02"
                         }
@@ -212,7 +248,7 @@ struct WorkerClockView: View {
                     HStack {
                         Text("Tuần này").font(.headline)
                         Spacer()
-                        Label("Chủ quán cũng ghi", systemImage: "person.2.fill")
+                        Label("Chủ cũng ghi", systemImage: "person.2.fill")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     WeekBars(owner: me.ownerHours, mine: me.selfHours,
@@ -262,7 +298,7 @@ struct ClockButton: View {
 struct WorkerHelpView: View {
     @Environment(AppState.self) private var state
     @State private var category = 0
-    @State private var text = "Tôi có được nhận phụ cấp ngày nghỉ hằng tuần không?"
+    @State private var text = "Máy sưởi trong phòng ở bị hỏng 3 ngày rồi."
     private let categories: [(String, String)] = [
         ("creditcard.fill", "Lương"), ("house.fill", "Chỗ ở"), ("cross.case.fill", "Sức khỏe"),
         ("exclamationmark.triangle.fill", "An toàn"), ("briefcase.fill", "Công việc"), ("ellipsis", "Khác")
@@ -343,5 +379,48 @@ struct SquareTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+    }
+}
+
+
+/// 이해 확인: 안전 항목 하나를 그림으로 묻는다
+struct QuizCard: View {
+    @Environment(AppState.self) private var state
+    var body: some View {
+        let q = Talk.quiz(state.workerSite)
+        let vi = state.me.lang == .vi
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "checklist.checked").foregroundStyle(Theme.blue)
+                Text(vi ? "Kiểm tra nhanh" : "Quick check").font(.caption.weight(.bold)).foregroundStyle(Theme.blue)
+            }
+            Text(vi ? q.vi : q.en).font(.title3.weight(.bold))
+            HStack(spacing: 10) {
+                ForEach(Array(q.options.enumerated()), id: \.offset) { i, o in
+                    Button { pick(o) } label: {
+                        VStack(spacing: 10) {
+                            Pictogram(symbol: o.symbol, color: Theme.blue, size: 58)
+                            Text(vi ? o.vi : o.en).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 140)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+                    .demo("quiz.\(i)") { pick(o) }
+                }
+            }
+            if state.quiz == .missed {
+                Label(vi ? "Chưa đúng. Hãy xem lại hoặc gọi phiên dịch." : "Not quite. Check again or call an interpreter.",
+                      systemImage: "arrow.uturn.backward.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.orange)
+            }
+        }
+        .glassCard(radius: 26, tint: Theme.blue, padding: 16)
+    }
+
+    private func pick(_ o: QuizOption) {
+        withAnimation(.smooth) { state.quiz = o.correct ? .passed : .missed }
     }
 }

@@ -84,6 +84,9 @@ struct ComposeView: View {
                     }
                     .padding(.horizontal, 4)
                     CardPreview(card: card, lang: previewLang, showKorean: true)
+                    if !card.isSendable && !state.site.coach.isEmpty && (!card.unknown.isEmpty || !card.vague.isEmpty) {
+                        CoachBox()
+                    }
                     SendBar(card: card)
                 }
             }
@@ -116,13 +119,19 @@ struct CardPreview: View {
             if !card.cautions.isEmpty {
                 CautionChips(cautions: card.cautions, lang: lang)
             }
-            if !card.unknown.isEmpty {
+            if !card.unknown.isEmpty || !card.vague.isEmpty {
                 HStack(alignment: .top, spacing: 12) {
                     Pictogram(symbol: "exclamationmark.bubble.fill", color: Theme.red, size: 42)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("용어집에 없는 말이 있어요").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.red)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("이대로는 뜻이 정확히 안 전해져요").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.red)
                         ForEach(card.unknown, id: \.self) { Text("“\($0)”").font(.subheadline) }
-                        Text("잘못 번역될 수 있어 보내지 않았어요").font(.caption).foregroundStyle(.secondary)
+                        if !card.vague.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(card.vague, id: \.self) { Chip(text: $0, color: Theme.red) }
+                                Text("→ 무엇을, 어디에?").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                        }
+                        Text("잘못 전해질 수 있어 보내지 않았어요").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .glassCard(radius: 24, tint: Theme.red, padding: 14)
@@ -241,6 +250,42 @@ struct SendBar: View {
             .disabled(!card.isSendable)
             .sensoryFeedback(.success, trigger: state.sentAt)
             .demo("compose.send") { withAnimation(.smooth) { state.sentAt = "09:12" } }
+        }
+    }
+}
+
+
+/// 쉬운 한국어로 바꿔 쓰기 제안
+struct CoachBox: View {
+    @Environment(AppState.self) private var state
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("이렇게 바꿔 보세요", systemImage: "wand.and.sparkles")
+                .font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+            ForEach(Array(state.site.coach.enumerated()), id: \.offset) { i, text in
+                Button { apply(text) } label: {
+                    HStack(alignment: .top, spacing: 10) {
+                        Text(text).font(.subheadline).foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.up.left.circle.fill").font(.title3).foregroundStyle(Theme.accent)
+                    }
+                    .padding(12)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 18, style: .continuous))
+                .demo("coach.\(i)") { apply(text) }
+            }
+        }
+        .glassCard(radius: 24, tint: Theme.accent, padding: 14)
+    }
+
+    private func apply(_ text: String) {
+        withAnimation(.smooth) {
+            state.composeText = text
+            state.makeCard()
+            state.sentAt = nil
         }
     }
 }

@@ -173,6 +173,16 @@ struct NotificationsSheet: View {
 
 // MARK: - 근로자 내 정보 (베트남어)
 
+private func visaVi(_ v: Visa) -> String {
+    switch v.code {
+    case "D-2": return "Du học"
+    case "D-4": return "Học tiếng"
+    case "E-8": return "Lao động thời vụ"
+    case "E-9": return "Lao động EPS"
+    default: return v.ko
+    }
+}
+
 struct WorkerProfileSheet: View {
     @Environment(AppState.self) private var state
 
@@ -183,20 +193,27 @@ struct WorkerProfileSheet: View {
                 VStack(spacing: 10) {
                     Avatar(worker: me, size: 72)
                     Text(me.nameLocal).font(.title2.bold())
-                    Text("Moa Restaurant · Gwangju").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(state.mySite.name) · \(state.mySite.place)").font(.subheadline).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
-                        Chip(text: "D-2 Du học", color: Theme.accent)
-                        Chip(text: "Tiếng Việt", color: Theme.blue)
+                        Chip(text: "\(me.visa.code) \(visaVi(me.visa))", color: Theme.accent)
+                        Chip(text: me.lang.native, color: Theme.blue)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .glassCard()
 
                 VStack(spacing: 0) {
-                    SettingsRow(symbol: "checkmark.seal.fill", color: Theme.accent, title: "Giấy phép làm thêm", value: "~ 28.02.2027")
-                    Divider().opacity(0.4)
-                    SettingsRow(symbol: "hourglass", color: Theme.orange, title: "Giờ được phép", value: "25 giờ/tuần")
-                    Divider().opacity(0.4)
+                    if me.visa.needsPermit {
+                        SettingsRow(symbol: "checkmark.seal.fill", color: Theme.accent, title: "Giấy phép làm thêm", value: "~ 28.02.2027")
+                        Divider().opacity(0.4)
+                        SettingsRow(symbol: "hourglass", color: Theme.orange, title: "Giờ được phép", value: "25 giờ/tuần")
+                        Divider().opacity(0.4)
+                    } else {
+                        SettingsRow(symbol: "calendar", color: Theme.accent, title: "Hợp đồng", value: me.visa.code == "E-8" ? "5 tháng · đến 30.04" : "1 năm")
+                        Divider().opacity(0.4)
+                        SettingsRow(symbol: "house.fill", color: Theme.orange, title: "Chỗ ở", value: me.visa.code == "E-8" ? "Nhà chủ cung cấp" : "Tự lo")
+                        Divider().opacity(0.4)
+                    }
                     SettingsRow(symbol: "doc.text.fill", color: Theme.blue, title: "Phiếu lương", value: "4")
                     Divider().opacity(0.4)
                     SettingsRow(symbol: "globe", color: Theme.gray, title: "Ngôn ngữ", value: "Tiếng Việt")

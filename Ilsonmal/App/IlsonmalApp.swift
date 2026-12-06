@@ -22,13 +22,17 @@ struct RootView: View {
             switch state.role {
             case .none: RolePickerView()
             case .owner:
-                if state.ownerReady { OwnerTabs() } else { BusinessTypePicker() }
-            case .worker: WorkerTabs()
-            case .agency: NavigationStack { AgencyView() }
+                if state.ownerReady { OwnerTabs() } else { OwnerSignupFlow() }
+            case .worker:
+                if state.workerJoined { WorkerTabs() } else { WorkerJoinFlow() }
+            case .agency:
+                if state.agencyIn { NavigationStack { AgencyView() } } else { AgencyLoginView() }
             }
         }
         .animation(.smooth, value: state.role)
         .animation(.smooth, value: state.ownerReady)
+        .animation(.smooth, value: state.workerJoined)
+        .animation(.smooth, value: state.agencyIn)
         .task {
             guard let name = UserDefaults.standard.string(forKey: "autoplay") else { return }
             let delay = UserDefaults.standard.double(forKey: "autoplayDelay")

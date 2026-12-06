@@ -4,9 +4,9 @@ import Charts
 struct AgencyView: View {
     private let grievances = DemoData.grievances
     private let sites: [(String, Int, Color)] = [
-        ("가게", 18, Color(red: 0.93, green: 0.50, blue: 0.22)),
-        ("공장", 15, Color(red: 0.34, green: 0.42, blue: 0.80)),
-        ("농가", 9, Color(red: 0.27, green: 0.62, blue: 0.33))
+        ("농가", 38, Color(red: 0.27, green: 0.62, blue: 0.33)),
+        ("가게", 7, Color(red: 0.93, green: 0.50, blue: 0.22)),
+        ("공장", 3, Color(red: 0.34, green: 0.42, blue: 0.80))
     ]
 
     var body: some View {
@@ -30,7 +30,7 @@ struct AgencyView: View {
                     .frame(width: 120, height: 120)
                     .overlay {
                         VStack(spacing: 0) {
-                            Text("42").font(.title.weight(.heavy))
+                            Text("48").font(.title.weight(.heavy))
                             Text("일터").font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -46,9 +46,9 @@ struct AgencyView: View {
                         Divider().opacity(0.4)
                         HStack {
                             Image(systemName: "person.2.fill").foregroundStyle(Theme.accent)
-                            Text("일하는 사람").font(.subheadline)
+                            Text("계절근로자 등").font(.subheadline)
                             Spacer()
-                            Text("167").font(.subheadline.weight(.bold))
+                            Text("214").font(.subheadline.weight(.bold))
                         }
                     }
                 }
@@ -56,7 +56,7 @@ struct AgencyView: View {
 
                 GlassEffectContainer(spacing: 10) {
                     HStack(spacing: 10) {
-                        StatTile(symbol: "xmark.seal.fill", value: "3", label: "허가 확인", color: Theme.red)
+                        StatTile(symbol: "house.and.flag.fill", value: "2", label: "숙소 점검", color: Theme.red)
                         StatTile(symbol: "clock.badge.exclamationmark.fill", value: "5", label: "기록 차이", color: Theme.orange)
                         StatTile(symbol: "phone.connection.fill", value: "7", label: "오늘 통역", color: Theme.blue)
                     }
@@ -144,8 +144,8 @@ struct AgencyHeader: View {
                 .background(LinearGradient(colors: [Theme.blue.opacity(0.8), Theme.blue], startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: .rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 1) {
-                Text("광주 북구청").font(.headline)
-                Text("일자리경제과 · 외국인 노동 담당").font(.caption).foregroundStyle(.secondary)
+                Text("괴산군청").font(.headline)
+                Text("농업정책과 · 계절근로 담당").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             Button { state.logout() } label: {
