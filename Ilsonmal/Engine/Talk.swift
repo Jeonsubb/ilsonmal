@@ -7,13 +7,24 @@ struct ChatMessage: Identifiable, Hashable {
     let id = UUID()
     let fromOwner: Bool
     let ko: String
-    let vi: String
-    let en: String
+    /// 언어별 문장
+    let texts: [Lang: String]
     let time: String
     var kind: Kind = .text
     var urgent = false
 
-    func local(_ lang: Lang) -> String { lang == .vi ? vi : en }
+    init(fromOwner: Bool, ko: String, texts: [Lang: String], time: String, kind: Kind = .text, urgent: Bool = false) {
+        self.fromOwner = fromOwner; self.ko = ko; self.texts = texts; self.time = time; self.kind = kind; self.urgent = urgent
+    }
+
+    /// 영어 문장을 열쇠로 모든 언어를 채운다
+    init(fromOwner: Bool, ko: String, vi: String, en: String, time: String, kind: Kind = .text, urgent: Bool = false) {
+        var t: [Lang: String] = [:]
+        for l in Lang.allCases { t[l] = l == .vi ? vi : L.t(en, l) }
+        self.init(fromOwner: fromOwner, ko: ko, texts: t, time: time, kind: kind, urgent: urgent)
+    }
+
+    func local(_ lang: Lang) -> String { texts[lang] ?? texts[.en] ?? ko }
     static func == (a: ChatMessage, b: ChatMessage) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -25,7 +36,8 @@ struct QuickPhrase: Hashable {
     let vi: String
     let en: String
     var urgent = false
-    func local(_ lang: Lang) -> String { lang == .vi ? vi : en }
+    func local(_ lang: Lang) -> String { lang == .vi ? vi : L.t(en, lang) }
+    var all: [Lang: String] { Dictionary(uniqueKeysWithValues: Lang.allCases.map { ($0, local($0)) }) }
 }
 
 enum Talk {
@@ -48,15 +60,17 @@ enum Talk {
     ]
 
     /// 사장님이 직접 쓴 문장: 자주 쓰는 말과 같으면 그대로, 아니면 할 일 카드 엔진으로 옮긴다.
-    static func translateOwner(_ text: String, workplace: Workplace) -> (vi: String, en: String)? {
+    static func translateOwner(_ text: String, workplace: Workplace) -> [Lang: String]? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let p = ownerPhrases.first(where: { $0.ko == t }) { return (p.vi, p.en) }
-        if let p = extraOwner[t] { return p }
+        if let p = ownerPhrases.first(where: { $0.ko == t }) { return p.all }
+        if let p = extraOwner[t] {
+            return Dictionary(uniqueKeysWithValues: Lang.allCases.map { ($0, $0 == .vi ? p.vi : L.t(p.en, $0)) })
+        }
         let card = CardParser.parse(t, workplace: workplace)
         guard card.isSendable else { return nil }
-        let vi = (card.steps.map { $0.line(.vi) } + card.cautions.map { $0.vi }).joined(separator: ". ")
-        let en = (card.steps.map { $0.line(.en) } + card.cautions.map { $0.en }).joined(separator: ". ")
-        return (vi, en)
+        return Dictionary(uniqueKeysWithValues: Lang.allCases.map { l in
+            (l, (card.steps.map { $0.line(l) } + card.cautions.map { $0.text(l) }).joined(separator: ". "))
+        })
     }
 
     static let extraOwner: [String: (vi: String, en: String)] = [
@@ -101,7 +115,9 @@ enum Talk {
 struct FaceLine: Hashable {
     let fromOwner: Bool
     let ko: String
-    let local: String
+    let vi: String
+    let en: String
+    func local(_ lang: Lang) -> String { lang == .vi ? vi : L.t(en, lang) }
 }
 
 extension Talk {
@@ -110,27 +126,27 @@ extension Talk {
         case .farm:
             return [
                 FaceLine(fromOwner: true, ko: "오늘은 더우니까 12시부터 3시까지는 쉬어요.",
-                         local: "Hôm nay trời nóng, từ 12 giờ đến 3 giờ hãy nghỉ."),
+                         vi: "Hôm nay trời nóng, từ 12 giờ đến 3 giờ hãy nghỉ.", en: "It's hot today, so rest from 12 to 3."),
                 FaceLine(fromOwner: false, ko: "네. 그 시간에 창고에서 일해도 되나요?",
-                         local: "Vâng. Lúc đó chúng tôi làm trong kho được không?"),
+                         vi: "Vâng. Lúc đó chúng tôi làm trong kho được không?", en: "Okay. Can we work in the storeroom then?"),
                 FaceLine(fromOwner: true, ko: "좋아요. 창고에서 고추 선별해 주세요.",
-                         local: "Được. Hãy phân loại ớt trong kho nhé.")
+                         vi: "Được. Hãy phân loại ớt trong kho nhé.", en: "Sure. Please sort the chili peppers in the storeroom.")
             ]
         case .shop:
             return [
                 FaceLine(fromOwner: true, ko: "오늘은 손님이 많아서 2시까지는 서빙만 해요.",
-                         local: "Hôm nay đông khách, đến 2 giờ chỉ phục vụ món thôi."),
+                         vi: "Hôm nay đông khách, đến 2 giờ chỉ phục vụ món thôi.", en: "We're busy today, so only serve food until 2."),
                 FaceLine(fromOwner: false, ko: "네. 2시 넘으면 설거지하면 될까요?",
-                         local: "Vâng. Sau 2 giờ tôi rửa bát được không?"),
-                FaceLine(fromOwner: true, ko: "네, 그렇게 해 줘요.", local: "Vâng, làm như vậy nhé.")
+                         vi: "Vâng. Sau 2 giờ tôi rửa bát được không?", en: "Okay. Should I wash the dishes after 2?"),
+                FaceLine(fromOwner: true, ko: "네, 그렇게 해 줘요.", vi: "Vâng, làm như vậy nhé.", en: "Yes, please do that.")
             ]
         case .factory:
             return [
                 FaceLine(fromOwner: true, ko: "오후에는 지게차가 많이 다니니까 통로로만 다녀요.",
-                         local: "Buổi chiều nhiều xe nâng, chỉ đi trong lối đi thôi."),
+                         vi: "Buổi chiều nhiều xe nâng, chỉ đi trong lối đi thôi.", en: "Many forklifts move in the afternoon, so stay on the walkway."),
                 FaceLine(fromOwner: false, ko: "네. 박스는 어디에 두면 돼요?",
-                         local: "Vâng. Để thùng hàng ở đâu ạ?"),
-                FaceLine(fromOwner: true, ko: "출하장 앞에 두면 돼요.", local: "Để trước khu xuất hàng là được.")
+                         vi: "Vâng. Để thùng hàng ở đâu ạ?", en: "Okay. Where should I put the boxes?"),
+                FaceLine(fromOwner: true, ko: "출하장 앞에 두면 돼요.", vi: "Để trước khu xuất hàng là được.", en: "Put them in front of the shipping area.")
             ]
         }
     }
@@ -186,26 +202,27 @@ extension Talk {
         CallReason(symbol: "house.fill", ko: "숙소·생활")
     ]
 
-    static func summary(_ w: Workplace, reason: String) -> [(ko: String, local: String)] {
+    static func summary(_ w: Workplace, reason: String) -> [FaceLine] {
+        func l(_ ko: String, _ vi: String, _ en: String) -> FaceLine { FaceLine(fromOwner: true, ko: ko, vi: vi, en: en) }
         switch (w, reason) {
         case (.farm, "임금·계약"):
-            return [("9시간 일한 날은 명세서에 9시간으로 고쳐요", "Ngày làm 9 tiếng sẽ được sửa thành 9 tiếng trong bảng lương"),
-                    ("다음 주부터 근무 기록은 둘이 같이 확인해요", "Từ tuần sau, hai bên cùng kiểm tra giờ làm")]
+            return [l("9시간 일한 날은 명세서에 9시간으로 고쳐요", "Ngày làm 9 tiếng sẽ được sửa thành 9 tiếng trong bảng lương", "Days worked 9 hours will be corrected to 9 hours on the payslip"),
+                    l("다음 주부터 근무 기록은 둘이 같이 확인해요", "Từ tuần sau, hai bên cùng kiểm tra giờ làm", "From next week, we both check the work hours together")]
         case (.farm, "일 설명"):
-            return [("상한 고추는 빨간 상자에 따로 담아요", "Ớt bị hỏng thì bỏ riêng vào thùng màu đỏ"),
-                    ("선별은 5시까지 하고 창고를 정리해요", "Phân loại đến 5 giờ rồi dọn kho")]
+            return [l("상한 고추는 빨간 상자에 따로 담아요", "Ớt bị hỏng thì bỏ riêng vào thùng màu đỏ", "Put damaged peppers separately in the red box"),
+                    l("선별은 5시까지 하고 창고를 정리해요", "Phân loại đến 5 giờ rồi dọn kho", "Sort until 5, then tidy the storeroom")]
         case (_, "다침·아픔"):
-            return [("오늘 오후는 쉬고 내일 아침 병원에 같이 가요", "Chiều nay nghỉ, sáng mai cùng đi bệnh viện"),
-                    ("치료비와 쉬는 날 처리는 사장님이 확인해요", "Chủ sẽ kiểm tra chi phí điều trị và ngày nghỉ")]
+            return [l("오늘 오후는 쉬고 내일 아침 병원에 같이 가요", "Chiều nay nghỉ, sáng mai cùng đi bệnh viện", "Rest this afternoon, and we go to the hospital together tomorrow morning"),
+                    l("치료비와 쉬는 날 처리는 사장님이 확인해요", "Chủ sẽ kiểm tra chi phí điều trị và ngày nghỉ", "The employer will check the treatment cost and days off")]
         case (_, "숙소·생활"):
-            return [("숙소 난방기는 내일 오전에 고쳐요", "Sáng mai sẽ sửa máy sưởi trong phòng"),
-                    ("고칠 때까지 전기장판을 빌려줘요", "Cho mượn chăn điện đến khi sửa xong")]
+            return [l("숙소 난방기는 내일 오전에 고쳐요", "Sáng mai sẽ sửa máy sưởi trong phòng", "The heater in your room will be fixed tomorrow morning"),
+                    l("고칠 때까지 전기장판을 빌려줘요", "Cho mượn chăn điện đến khi sửa xong", "You can borrow an electric blanket until it is fixed")]
         case (.shop, "임금·계약"):
-            return [("주 15시간 넘는 주는 주휴수당을 줘요", "Tuần làm trên 15 tiếng sẽ có phụ cấp ngày nghỉ"),
-                    ("명세서는 매달 10일에 두 언어로 보내요", "Phiếu lương gửi bằng hai ngôn ngữ vào ngày 10 hằng tháng")]
+            return [l("주 15시간 넘는 주는 주휴수당을 줘요", "Tuần làm trên 15 tiếng sẽ có phụ cấp ngày nghỉ", "Weeks over 15 hours include weekly holiday pay"),
+                    l("명세서는 매달 10일에 두 언어로 보내요", "Phiếu lương gửi bằng hai ngôn ngữ vào ngày 10 hằng tháng", "Payslips are sent in two languages on the 10th of each month")]
         default:
-            return [("오늘 할 일 순서를 다시 설명했어요", "Đã giải thích lại thứ tự công việc hôm nay"),
-                    ("모르는 건 대화방에 바로 물어보기로 했어요", "Nếu không hiểu thì hỏi ngay trong tin nhắn")]
+            return [l("오늘 할 일 순서를 다시 설명했어요", "Đã giải thích lại thứ tự công việc hôm nay", "We explained the order of today's tasks again"),
+                    l("모르는 건 대화방에 바로 물어보기로 했어요", "Nếu không hiểu thì hỏi ngay trong tin nhắn", "If anything is unclear, ask right away in the chat")]
         }
     }
 }

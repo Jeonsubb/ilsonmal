@@ -23,20 +23,12 @@ enum Workplace: String, CaseIterable, Identifiable {
     }
 }
 
-enum Lang: String, CaseIterable, Identifiable {
-    case vi, en
-    var id: String { rawValue }
-    var ko: String { self == .vi ? "베트남어" : "영어" }
-    var native: String { self == .vi ? "Tiếng Việt" : "English" }
-    var voice: String { self == .vi ? "vi-VN" : "en-US" }
-}
-
 struct Phrase: Hashable {
     let ko: String
     let vi: String
     let en: String
     var symbol: String = "exclamationmark.triangle.fill"
-    func text(_ lang: Lang) -> String { lang == .vi ? vi : en }
+    func text(_ lang: Lang) -> String { lang == .vi ? vi : L.t(en, lang) }
 }
 
 struct ObjectTerm: Hashable {
@@ -44,23 +36,45 @@ struct ObjectTerm: Hashable {
     let ko: String
     let vi: String
     let en: String
+    func text(_ lang: Lang) -> String { lang == .vi ? vi : L.t(en, lang) }
 }
 
 struct PlaceTerm: Hashable {
     let key: String
     let ko: String
+    /// 베트남어·영어 문장 틀 ({n}은 번호)
     let vi: String
     let en: String
     var particle = "에서"
+    var n: String? = nil
+    func text(_ lang: Lang) -> String {
+        (lang == .vi ? vi : L.t(en, lang)).replacingOccurrences(of: "{n}", with: n ?? "")
+    }
 }
 
-struct TaskTerm {
+struct TaskTerm: Hashable {
     let pattern: String
     let ko: String
     let needsObject: Bool
-    let vi: (String?) -> String
-    let en: (String?) -> String
+    /// 문장 틀. {o} 자리에 대상이 들어간다
+    let vi: String
+    let en: String
     var symbol: String = "checklist"
+    /// 대상이 없을 때 쓰는 말
+    var viBare: String? = nil
+    var enBare: String? = nil
+
+    func text(_ lang: Lang, object: ObjectTerm?) -> String {
+        if needsObject, let object {
+            let t = lang == .vi ? vi : L.t(en, lang)
+            return t.replacingOccurrences(of: "{o}", with: object.text(lang))
+        }
+        if let b = (lang == .vi ? viBare : enBare) { return lang == .vi ? b : L.t(b, lang) }
+        var t = (lang == .vi ? vi : L.t(en, lang)).replacingOccurrences(of: "{o}", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        if t.hasSuffix(" the") { t = String(t.dropLast(4)) }
+        return t
+    }
 }
 
 struct CautionTerm {
@@ -102,16 +116,6 @@ struct Glossary {
     let places: [PlaceTerm]
     let cautions: [CautionTerm]
 
-    static func vi(_ base: String, _ obj: String?) -> String {
-        guard let obj else { return base }
-        return "\(base) \(obj)"
-    }
-
-    static func en(_ base: String, _ obj: String?) -> String {
-        guard let obj else { return base }
-        return "\(base) the \(obj)"
-    }
-
     static let commonCautions: [CautionTerm] = [
         CautionTerm(pattern: "상한|상처|무른|물러", phrase: Phrase(ko: "상한 것은 따로", vi: "Để riêng hàng bị hỏng", en: "Keep damaged ones separate", symbol: "trash.fill")),
         CautionTerm(pattern: "장갑", phrase: Phrase(ko: "장갑 착용", vi: "Đeo găng tay", en: "Wear gloves", symbol: "hand.raised.fill")),
@@ -137,30 +141,30 @@ struct Glossary {
     ]
 
     static let packTask = TaskTerm(pattern: "포장|박스에\\s*담", ko: "포장", needsObject: true,
-                                   vi: { vi("Đóng gói", $0) }, en: { en("Pack", $0) }, symbol: "shippingbox.fill")
+                                   vi: "Đóng gói {o}", en: "Pack the {o}", symbol: "shippingbox.fill")
     static let carryTask = TaskTerm(pattern: "운반|옮기|옮겨|날라|나르", ko: "운반", needsObject: true,
-                                    vi: { vi("Chuyển", $0) }, en: { en("Carry", $0) }, symbol: "cart.fill")
+                                    vi: "Chuyển {o}", en: "Carry the {o}", symbol: "cart.fill")
 
     static let shop = Glossary(
         tasks: [
             TaskTerm(pattern: "서빙", ko: "서빙", needsObject: false,
-                     vi: { _ in "Phục vụ món ăn" }, en: { _ in "Serve food to the tables" }, symbol: "fork.knife"),
+                     vi: "Phục vụ món ăn", en: "Serve food to the tables", symbol: "fork.knife"),
             TaskTerm(pattern: "설거지", ko: "설거지", needsObject: false,
-                     vi: { _ in "Rửa bát" }, en: { _ in "Wash the dishes" }, symbol: "drop.circle.fill"),
+                     vi: "Rửa bát", en: "Wash the dishes", symbol: "drop.circle.fill"),
             TaskTerm(pattern: "손질", ko: "손질", needsObject: true,
-                     vi: { vi("Sơ chế", $0) }, en: { en("Prep", $0) }, symbol: "carrot.fill"),
+                     vi: "Sơ chế {o}", en: "Prep the {o}", symbol: "carrot.fill"),
             TaskTerm(pattern: "청소", ko: "청소", needsObject: false,
-                     vi: { _ in "Dọn dẹp" }, en: { _ in "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
+                     vi: "Dọn dẹp", en: "Clean up", symbol: "bubbles.and.sparkles.fill"),
             TaskTerm(pattern: "닦", ko: "닦기", needsObject: true,
-                     vi: { $0.map { "Lau \($0)" } ?? "Dọn dẹp" }, en: { $0.map { "Wipe the \($0)" } ?? "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
+                     vi: "Lau {o}", en: "Wipe the {o}", symbol: "bubbles.and.sparkles.fill", viBare: "Dọn dẹp", enBare: "Clean up"),
             TaskTerm(pattern: "계산", ko: "계산", needsObject: false,
-                     vi: { _ in "Thu ngân" }, en: { _ in "Handle payments" }, symbol: "creditcard.fill"),
+                     vi: "Thu ngân", en: "Handle payments", symbol: "creditcard.fill"),
             TaskTerm(pattern: "주문\\s*받", ko: "주문 받기", needsObject: false,
-                     vi: { _ in "Nhận order" }, en: { _ in "Take orders" }, symbol: "list.clipboard.fill"),
+                     vi: "Nhận order", en: "Take orders", symbol: "list.clipboard.fill"),
             TaskTerm(pattern: "진열|재고", ko: "진열", needsObject: true,
-                     vi: { vi("Sắp xếp", $0) }, en: { en("Restock", $0) }, symbol: "square.stack.3d.up.fill"),
+                     vi: "Sắp xếp {o}", en: "Restock the {o}", symbol: "square.stack.3d.up.fill"),
             TaskTerm(pattern: "버려|버리고|버리", ko: "버리기", needsObject: true,
-                     vi: { vi("Đổ", $0) }, en: { $0.map { "Throw away the \($0)" } ?? "Throw it away" }, symbol: "trash.fill"),
+                     vi: "Đổ {o}", en: "Throw away the {o}", symbol: "trash.fill", viBare: "Đổ đi", enBare: "Throw it away"),
             packTask, carryTask
         ],
         objects: [
@@ -180,17 +184,17 @@ struct Glossary {
     static let farm = Glossary(
         tasks: [
             TaskTerm(pattern: "따(?!로)|수확|캐(?!비)", ko: "수확", needsObject: true,
-                     vi: { vi("Thu hoạch", $0) }, en: { en("Harvest", $0) }, symbol: "basket.fill"),
+                     vi: "Thu hoạch {o}", en: "Harvest the {o}", symbol: "basket.fill"),
             TaskTerm(pattern: "선별|골라", ko: "선별", needsObject: true,
-                     vi: { vi("Phân loại", $0) }, en: { en("Sort", $0) }, symbol: "line.3.horizontal.decrease.circle.fill"),
+                     vi: "Phân loại {o}", en: "Sort the {o}", symbol: "line.3.horizontal.decrease.circle.fill"),
             TaskTerm(pattern: "제초|풀\\s*뽑|김매", ko: "제초", needsObject: false,
-                     vi: { _ in "Nhổ cỏ" }, en: { _ in "Pull the weeds" }, symbol: "leaf.fill"),
+                     vi: "Nhổ cỏ", en: "Pull the weeds", symbol: "leaf.fill"),
             TaskTerm(pattern: "뽑아|뽑고", ko: "뽑기", needsObject: true,
-                     vi: { vi("Nhổ", $0) }, en: { en("Pull out", $0) }, symbol: "leaf.arrow.triangle.circlepath"),
+                     vi: "Nhổ {o}", en: "Pull out the {o}", symbol: "leaf.arrow.triangle.circlepath"),
             TaskTerm(pattern: "모아\\s*(둬|놔|두|놓)", ko: "모아 두기", needsObject: true,
-                     vi: { vi("Gom", $0) }, en: { en("Gather", $0) }, symbol: "square.stack.3d.down.right.fill"),
+                     vi: "Gom {o}", en: "Gather the {o}", symbol: "square.stack.3d.down.right.fill"),
             TaskTerm(pattern: "정식|모종", ko: "모종 심기", needsObject: true,
-                     vi: { $0.map { "Trồng cây con \($0)" } ?? "Trồng cây con" }, en: { $0.map { "Plant \($0) seedlings" } ?? "Plant seedlings" }, symbol: "camera.macro"),
+                     vi: "Trồng cây con {o}", en: "Plant {o} seedlings", symbol: "camera.macro", viBare: "Trồng cây con", enBare: "Plant seedlings"),
             packTask, carryTask
         ],
         objects: [
@@ -213,13 +217,13 @@ struct Glossary {
     static let factory = Glossary(
         tasks: [
             TaskTerm(pattern: "조립", ko: "조립", needsObject: true,
-                     vi: { vi("Lắp ráp", $0) }, en: { en("Assemble", $0) }, symbol: "wrench.and.screwdriver.fill"),
+                     vi: "Lắp ráp {o}", en: "Assemble the {o}", symbol: "wrench.and.screwdriver.fill"),
             TaskTerm(pattern: "검사|검수", ko: "검사", needsObject: true,
-                     vi: { vi("Kiểm tra", $0) }, en: { en("Inspect", $0) }, symbol: "magnifyingglass"),
+                     vi: "Kiểm tra {o}", en: "Inspect the {o}", symbol: "magnifyingglass"),
             TaskTerm(pattern: "용접", ko: "용접", needsObject: true,
-                     vi: { vi("Hàn", $0) }, en: { en("Weld", $0) }, symbol: "flame.fill"),
+                     vi: "Hàn {o}", en: "Weld the {o}", symbol: "flame.fill"),
             TaskTerm(pattern: "청소|정리", ko: "정리", needsObject: false,
-                     vi: { _ in "Dọn dẹp" }, en: { _ in "Clean up" }, symbol: "bubbles.and.sparkles.fill"),
+                     vi: "Dọn dẹp", en: "Clean up", symbol: "bubbles.and.sparkles.fill"),
             packTask, carryTask
         ],
         objects: [

@@ -56,11 +56,11 @@ enum DemoData {
                    visa: .studentBachelor(year: 3, topik: 4), permit: .ok(until: "2027.02.28"),
                    ownerHours: [4, 4, 0, 4, 0, 0, 0], selfHours: [5, 4, 0, 4, 0, 0, 0],
                    ack: .understood, planned: (4, 4), monthlyContractHours: 70),
-            Worker(id: "s3", name: "라흐몬", nameLocal: "Rakhmon", country: "우즈베키스탄", lang: .en,
+            Worker(id: "s3", name: "라흐몬", nameLocal: "Rakhmon", country: "우즈베키스탄", lang: .uz,
                    visa: .language, permit: .wrongPlace("카페 온도 (서울 성북구)"),
                    ownerHours: [0, 3, 0, 3, 0, 0, 0], selfHours: [0, 3, 0, 3, 0, 0, 0],
                    ack: .pending, planned: nil, monthlyContractHours: nil),
-            Worker(id: "s4", name: "마리아", nameLocal: "Maria Santos", country: "필리핀", lang: .en,
+            Worker(id: "s4", name: "마리아", nameLocal: "Maria Santos", country: "필리핀", lang: .tl,
                    visa: .marriage, permit: .notNeeded,
                    ownerHours: [6, 6, 6, 6, 0, 0, 0], selfHours: [6, 6, 6, 6, 0, 0, 0],
                    ack: .confused, planned: nil, monthlyContractHours: 120)
@@ -87,7 +87,7 @@ enum DemoData {
                    visa: .seasonal, permit: .notNeeded,
                    ownerHours: [8, 8, 8, 8, 0, 0, 0], selfHours: [9, 9, 9, 9, 0, 0, 0],
                    ack: .understood, planned: nil, monthlyContractHours: 209),
-            Worker(id: "f2", name: "레 반 D", nameLocal: "Lê Văn D", country: "베트남", lang: .vi,
+            Worker(id: "f2", name: "속 다라", nameLocal: "Sok Dara", country: "캄보디아", lang: .km,
                    visa: .seasonal, permit: .notNeeded,
                    ownerHours: [9, 9, 9, 9, 0, 0, 0], selfHours: [9, 9, 9, 9, 0, 0, 0],
                    ack: .confused, planned: nil, monthlyContractHours: 209),
@@ -120,11 +120,11 @@ enum DemoData {
                    visa: .eps, permit: .notNeeded,
                    ownerHours: [9, 9, 9, 9, 0, 0, 0], selfHours: [9, 9, 9, 9, 0, 0, 0],
                    ack: .understood, planned: nil, monthlyContractHours: 209),
-            Worker(id: "p2", name: "수닐", nameLocal: "Sunil Thapa", country: "네팔", lang: .en,
+            Worker(id: "p2", name: "수닐", nameLocal: "Sunil Thapa", country: "네팔", lang: .ne,
                    visa: .eps, permit: .notNeeded,
                    ownerHours: [9, 9, 9, 9, 0, 0, 0], selfHours: [10, 10, 9, 9, 0, 0, 0],
                    ack: .confused, planned: nil, monthlyContractHours: 209),
-            Worker(id: "p3", name: "알렉세이", nameLocal: "Aleksei Kim", country: "우즈베키스탄", lang: .en,
+            Worker(id: "p3", name: "알렉세이", nameLocal: "Aleksei Kim", country: "우즈베키스탄", lang: .ru,
                    visa: .compatriot, permit: .notNeeded,
                    ownerHours: [8, 8, 8, 8, 0, 0, 0], selfHours: [8, 8, 8, 8, 0, 0, 0],
                    ack: .understood, planned: nil, monthlyContractHours: 209)
@@ -152,7 +152,24 @@ enum DemoData {
     static let interpreters: [Interpreter] = [
         Interpreter(name: "응우옌 티 하", lang: .vi, intro: "결혼이민 12년 · 통번역 자격", area: "충북 청주", available: true),
         Interpreter(name: "레 티 투", lang: .vi, intro: "결혼이민 9년 · 가족센터 통역", area: "경기 안산", available: true),
-        Interpreter(name: "로즈 마리", lang: .en, intro: "결혼이민 10년 · 영어·타갈로그", area: "서울 동대문구", available: true)
+        Interpreter(name: "로즈 마리", lang: .en, intro: "결혼이민 10년 · 영어·필리핀어", area: "서울 동대문구", available: true),
+        Interpreter(name: "마리셀 산토스", lang: .tl, intro: "결혼이민 11년 · 필리핀어·영어", area: "경기 포천", available: true),
+        Interpreter(name: "왕리나", lang: .zh, intro: "결혼이민 14년 · 중국어 통번역", area: "인천 연수구", available: true),
+        Interpreter(name: "솜폰 캄", lang: .th, intro: "결혼이민 8년 · 태국어", area: "경기 화성", available: true),
+        Interpreter(name: "데위 레스타리", lang: .id, intro: "결혼이민 9년 · 인도네시아어", area: "경남 김해", available: true),
+        Interpreter(name: "쓰레이 몸", lang: .km, intro: "결혼이민 10년 · 크메르어", area: "충북 음성", available: true),
+        Interpreter(name: "사비타 구룽", lang: .ne, intro: "결혼이민 7년 · 네팔어", area: "경기 김포", available: true),
+        Interpreter(name: "띤띤아웅", lang: .my, intro: "결혼이민 8년 · 미얀마어", area: "경기 부천", available: true),
+        Interpreter(name: "딜노자 카리모바", lang: .uz, intro: "결혼이민 9년 · 우즈베크어·러시아어", area: "경기 안산", available: true),
+        Interpreter(name: "오윤체첵", lang: .mn, intro: "결혼이민 12년 · 몽골어", area: "서울 광진구", available: true),
+        Interpreter(name: "니로샤 페레라", lang: .si, intro: "결혼이민 7년 · 싱할라어", area: "경기 시흥", available: true),
+        Interpreter(name: "나스린 악테르", lang: .bn, intro: "결혼이민 8년 · 벵골어", area: "경기 남양주", available: true),
+        Interpreter(name: "사마 칸", lang: .ur, intro: "결혼이민 9년 · 우르두어", area: "경기 광주", available: true),
+        Interpreter(name: "아이게림", lang: .ky, intro: "결혼이민 7년 · 키르기스어·러시아어", area: "충남 아산", available: true),
+        Interpreter(name: "마디나 라히모바", lang: .tg, intro: "결혼이민 6년 · 타지크어·러시아어", area: "경기 평택", available: true),
+        Interpreter(name: "분미 퐁사반", lang: .lo, intro: "결혼이민 8년 · 라오어", area: "전북 익산", available: true),
+        Interpreter(name: "마리아 다 코스타", lang: .tet, intro: "결혼이민 6년 · 테툼어·포르투갈어", area: "경북 구미", available: true),
+        Interpreter(name: "올가 김", lang: .ru, intro: "고려인 동포 · 러시아어 통번역", area: "광주 광산구", available: true)
     ]
 
     static let grievances: [Grievance] = [
@@ -168,8 +185,8 @@ enum DemoData {
                   original: "The heater in our room has not worked for three days.",
                   summary: "숙소 난방기가 사흘째 고장",
                   category: "숙소", urgent: true, time: "어제 21:05"),
-        Grievance(who: "다니엘", site: "산막이농원 · 칠성면", lang: .en,
-                  original: "Can I change my day off from Monday to Sunday?",
+        Grievance(who: "바트에르덴", site: "산막이농원 · 칠성면", lang: .mn,
+                  original: "Амралтын өдрөө даваа гарагаас ням гараг руу сольж болох уу?",
                   summary: "쉬는 날을 월요일에서 일요일로 바꿀 수 있는지 문의",
                   category: "근무 문의", urgent: false, time: "어제 15:40")
     ]

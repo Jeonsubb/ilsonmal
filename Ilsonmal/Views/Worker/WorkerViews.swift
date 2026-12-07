@@ -6,22 +6,24 @@ struct WorkerTabs: View {
 
     var body: some View {
         @Bindable var state = state
+        let lang = state.workerLang
         TabView(selection: $state.workerTab) {
-            Tab("Hôm nay", systemImage: "house.fill", value: WorkerTab.today) {
+            Tab(tx("Today", "Hôm nay", lang), systemImage: "house.fill", value: WorkerTab.today) {
                 NavigationStack { WorkerTodayView() }
             }
-            Tab("Tin nhắn", systemImage: "bubble.left.and.bubble.right.fill", value: WorkerTab.chat) {
+            Tab(tx("Messages", "Tin nhắn", lang), systemImage: "bubble.left.and.bubble.right.fill", value: WorkerTab.chat) {
                 NavigationStack { WorkerChatView() }
             }
-            Tab("Giờ làm", systemImage: "clock.fill", value: WorkerTab.clock) {
+            Tab(tx("Hours", "Giờ làm", lang), systemImage: "clock.fill", value: WorkerTab.clock) {
                 NavigationStack { WorkerClockView() }
             }
-            Tab("Trợ giúp", systemImage: "hand.raised.fill", value: WorkerTab.help) {
+            Tab(tx("Help", "Trợ giúp", lang), systemImage: "hand.raised.fill", value: WorkerTab.help) {
                 NavigationStack { WorkerHelpView() }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(item: $state.route) { route in SheetHost(route: route) }
+        .sheet(item: $state.route) { route in SheetHost(route: route).environment(\.layoutDirection, lang.rtl ? .rightToLeft : .leftToRight) }
+        .environment(\.layoutDirection, lang.rtl ? .rightToLeft : .leftToRight)
     }
 }
 
@@ -42,6 +44,7 @@ struct WorkerTodayView: View {
     @State private var showKorean = false
 
     private var me: Worker { state.me }
+    private var lang: Lang { state.workerLang }
     private var card: WorkCard { CardParser.parse(state.mySite.sample, site: state.mySite) }
 
     var body: some View {
@@ -49,8 +52,8 @@ struct WorkerTodayView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Thứ Sáu · \(state.mySite.name)").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                        Text("Xin chào, \(me.shortName)").font(.system(size: 32, weight: .heavy))
+                        Text(tx("Friday", "Thứ Sáu", lang) + " · " + state.mySite.name).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        Text(tx("Hello, {name}", "Xin chào, {name}", lang, ["name": me.shortName])).font(.system(size: 32, weight: .heavy))
                     }
                     Spacer()
                     Button { state.route = .workerProfile } label: {
@@ -64,7 +67,7 @@ struct WorkerTodayView: View {
                 if let a = state.mySite.alert {
                     HStack(spacing: 12) {
                         Pictogram(symbol: a.symbol, color: Theme.orange, size: 42)
-                        Text(me.lang == .vi ? a.vi : a.en).font(.headline).foregroundStyle(Theme.orange)
+                        Text(lang == .vi ? a.vi : L.t(a.en, lang)).font(.headline).foregroundStyle(Theme.orange)
                         Spacer(minLength: 0)
                     }
                     .glassCard(radius: 24, tint: Theme.orange, padding: 12)
@@ -76,9 +79,9 @@ struct WorkerTodayView: View {
                             .frame(width: 40, height: 40)
                             .overlay(Image(systemName: "hourglass").font(.caption.weight(.bold)).foregroundStyle(Theme.orange))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(Rules.hours(s.used))/\(Rules.hours(s.limit)) giờ tuần này")
+                            Text(tx("{u}/{l} hours this week", "{u}/{l} giờ tuần này", lang, ["u": Rules.hours(s.used), "l": Rules.hours(s.limit)]))
                                 .font(.headline).foregroundStyle(Theme.orange)
-                            Text("Hôm nay +\(Rules.hours(s.planned)) giờ → vượt giấy phép")
+                            Text(tx("Today +{h} h → over your permit", "Hôm nay +{h} giờ → vượt giấy phép", lang, ["h": Rules.hours(s.planned)]))
                                 .font(.subheadline)
                         }
                         Spacer(minLength: 0)
@@ -87,14 +90,14 @@ struct WorkerTodayView: View {
                 }
 
                 HStack(spacing: 8) {
-                    Text("Việc hôm nay").font(.title3.weight(.bold))
+                    Text(tx("Today's tasks", "Việc hôm nay", lang)).font(.title3.weight(.bold))
                     Spacer()
                     Button {
-                        let text = card.steps.map { $0.line(.vi) }.joined(separator: ". ")
-                            + ". " + card.cautions.map { $0.vi }.joined(separator: ". ")
-                        Speaker.shared.speak(text, voice: "vi-VN")
+                        let text = card.steps.map { $0.line(lang) }.joined(separator: ". ")
+                            + ". " + card.cautions.map { $0.text(lang) }.joined(separator: ". ")
+                        Speaker.shared.speak(text, voice: lang.voice)
                     } label: {
-                        Label("Nghe", systemImage: "speaker.wave.2.fill")
+                        Label(tx("Listen", "Nghe", lang), systemImage: "speaker.wave.2.fill")
                             .font(.caption.weight(.bold)).foregroundStyle(.white)
                             .padding(.horizontal, 12).padding(.vertical, 7)
                     }
@@ -111,9 +114,9 @@ struct WorkerTodayView: View {
                 .padding(.horizontal, 4)
 
                 ForEach(card.steps) { step in
-                    StepTile(step: step, lang: .vi, showKorean: showKorean, big: true)
+                    StepTile(step: step, lang: lang, showKorean: showKorean, big: true)
                 }
-                CautionChips(cautions: card.cautions, lang: .vi)
+                CautionChips(cautions: card.cautions, lang: lang)
 
                 AckButtons()
                     .padding(.top, 4)
@@ -137,7 +140,7 @@ struct AckButtons: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
             if state.quiz == .passed {
-                Label("Hiểu đúng · Đã báo chủ", systemImage: "checkmark.seal.fill")
+                Label(tx("Understood · Employer notified", "Hiểu đúng · Đã báo chủ", state.workerLang), systemImage: "checkmark.seal.fill")
                     .font(.headline).foregroundStyle(Theme.accent)
                     .frame(maxWidth: .infinity)
                     .glassCard(radius: 22, tint: Theme.accent, padding: 12)
@@ -145,14 +148,14 @@ struct AckButtons: View {
             }
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
-                    BigAck(symbol: "hand.thumbsup.fill", title: "Tôi hiểu", color: Theme.accent,
+                    BigAck(symbol: "hand.thumbsup.fill", title: tx("I understand", "Tôi hiểu", state.workerLang), color: Theme.accent,
                            selected: state.workerAck == .understood) {
                         withAnimation(.smooth) { state.workerAck = .understood; if state.quiz == .none { state.quiz = .asking } }
                     }
                     .demo("ack.ok") {
                         withAnimation(.smooth) { state.workerAck = .understood; if state.quiz == .none { state.quiz = .asking } }
                     }
-                    BigAck(symbol: "questionmark", title: "Chưa hiểu", color: Theme.blue,
+                    BigAck(symbol: "questionmark", title: tx("Not clear", "Chưa hiểu", state.workerLang), color: Theme.blue,
                            selected: state.workerAck == .confused) {
                         withAnimation(.smooth) { state.workerAck = .confused }
                         state.route = .interpreter(state.me)
@@ -194,6 +197,7 @@ struct BigAck: View {
 struct WorkerClockView: View {
     @Environment(AppState.self) private var state
     private var me: Worker { state.me }
+    private var lang: Lang { state.workerLang }
     private var startTime: String { state.workerSite == .shop ? "10:58" : "06:02" }
     private var breakTime: String { state.workerSite == .shop ? "14:30" : "12:00" }
 
@@ -204,9 +208,9 @@ struct WorkerClockView: View {
                     let mine = Rules.total(me.selfHours), boss = Rules.total(me.ownerHours)
                     VStack(spacing: 8) {
                         Text(Rules.hours(mine)).font(.system(size: 64, weight: .heavy)).monospacedDigit()
-                        Text("giờ tuần này · tôi ghi").font(.headline).foregroundStyle(.secondary)
+                        Text(tx("hours this week · my record", "giờ tuần này · tôi ghi", lang)).font(.headline).foregroundStyle(.secondary)
                         if mine != boss {
-                            Label("Chủ ghi \(Rules.hours(boss)) giờ · chênh \(Rules.hours(mine - boss)) giờ", systemImage: "exclamationmark.circle.fill")
+                            Label(tx("Employer: {b} h · {d} h difference", "Chủ ghi {b} giờ · chênh {d} giờ", lang, ["b": Rules.hours(boss), "d": Rules.hours(mine - boss)]), systemImage: "exclamationmark.circle.fill")
                                 .font(.subheadline.weight(.bold)).foregroundStyle(Theme.orange)
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .background(Theme.orange.opacity(0.12), in: .capsule)
@@ -220,8 +224,8 @@ struct WorkerClockView: View {
                         RingGauge(value: s.used, limit: s.limit, color: c, lineWidth: 18)
                         VStack(spacing: 2) {
                             Text(Rules.hours(s.used)).font(.system(size: 54, weight: .heavy)).monospacedDigit()
-                            Text("/ \(Rules.hours(s.limit)) giờ").font(.headline).foregroundStyle(.secondary)
-                            Text("T2 – T6").font(.caption.weight(.semibold)).foregroundStyle(c)
+                            Text(tx("/ {n} h", "/ {n} giờ", lang, ["n": Rules.hours(s.limit)])).font(.headline).foregroundStyle(.secondary)
+                            Text(tx("Mon – Fri", "T2 – T6", lang)).font(.caption.weight(.semibold)).foregroundStyle(c)
                         }
                     }
                     .frame(width: 210, height: 210)
@@ -230,15 +234,15 @@ struct WorkerClockView: View {
 
                 GlassEffectContainer(spacing: 12) {
                     HStack(spacing: 12) {
-                        ClockButton(title: "Bắt đầu", symbol: "play.fill", time: state.clockIn, color: Theme.accent) {
+                        ClockButton(title: tx("Start", "Bắt đầu", lang), symbol: "play.fill", time: state.clockIn, color: Theme.accent) {
                             state.clockIn = startTime
                         }
                         .demo("clock.start") { withAnimation(.smooth) { state.clockIn = startTime } }
-                        ClockButton(title: "Nghỉ", symbol: "cup.and.saucer.fill", time: state.breakAt, color: Theme.blue) {
+                        ClockButton(title: tx("Break", "Nghỉ", lang), symbol: "cup.and.saucer.fill", time: state.breakAt, color: Theme.blue) {
                             state.breakAt = breakTime
                         }
                         .demo("clock.break") { withAnimation(.smooth) { state.breakAt = breakTime } }
-                        ClockButton(title: "Kết thúc", symbol: "stop.fill", time: state.clockOut, color: Theme.red) {
+                        ClockButton(title: tx("Finish", "Kết thúc", lang), symbol: "stop.fill", time: state.clockOut, color: Theme.red) {
                             state.clockOut = "15:02"
                         }
                     }
@@ -246,14 +250,14 @@ struct WorkerClockView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("Tuần này").font(.headline)
+                        Text(tx("This week", "Tuần này", lang)).font(.headline)
                         Spacer()
-                        Label("Chủ cũng ghi", systemImage: "person.2.fill")
+                        Label(tx("Employer also records", "Chủ cũng ghi", lang), systemImage: "person.2.fill")
                             .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
                     WeekBars(owner: me.ownerHours, mine: me.selfHours,
                              plannedDay: me.planned?.day, plannedHours: me.planned?.hours ?? 0,
-                             labels: Rules.daysVi)
+                             labels: Rules.dayLabels(lang))
                 }
                 .glassCard()
             }
@@ -261,7 +265,7 @@ struct WorkerClockView: View {
             .padding(.bottom, 28)
         }
         .screen()
-        .navigationTitle("Giờ làm")
+        .navigationTitle(tx("Hours", "Giờ làm", lang))
     }
 }
 
@@ -298,11 +302,13 @@ struct ClockButton: View {
 struct WorkerHelpView: View {
     @Environment(AppState.self) private var state
     @State private var category = 0
-    @State private var text = "Máy sưởi trong phòng ở bị hỏng 3 ngày rồi."
-    private let categories: [(String, String)] = [
-        ("creditcard.fill", "Lương"), ("house.fill", "Chỗ ở"), ("cross.case.fill", "Sức khỏe"),
-        ("exclamationmark.triangle.fill", "An toàn"), ("briefcase.fill", "Công việc"), ("ellipsis", "Khác")
-    ]
+    @State private var text = ""
+    private var lang: Lang { state.workerLang }
+    private var categories: [(String, String)] {[
+        ("creditcard.fill", tx("Pay", "Lương", lang)), ("house.fill", tx("Housing", "Chỗ ở", lang)),
+        ("cross.case.fill", tx("Health", "Sức khỏe", lang)), ("exclamationmark.triangle.fill", tx("Safety", "An toàn", lang)),
+        ("briefcase.fill", tx("Work", "Công việc", lang)), ("ellipsis", tx("Other", "Khác", lang))
+    ]}
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
@@ -333,7 +339,7 @@ struct WorkerHelpView: View {
                         .scrollContentBackground(.hidden)
                     HStack(spacing: 6) {
                         Image(systemName: "lock.fill")
-                        Text("Chủ quán không xem được")
+                        Text(tx("Your employer can't see this", "Chủ không xem được", lang))
                     }
                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
@@ -342,7 +348,7 @@ struct WorkerHelpView: View {
                 Button {
                     withAnimation(.smooth) { state.helpSent = true }
                 } label: {
-                    Label(state.helpSent ? "Đã gửi · 18:20" : "Gửi", systemImage: state.helpSent ? "checkmark" : "paperplane.fill")
+                    Label(state.helpSent ? tx("Sent · {t}", "Đã gửi · {t}", lang, ["t": "18:20"]) : tx("Send", "Gửi", lang), systemImage: state.helpSent ? "checkmark" : "paperplane.fill")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
@@ -350,11 +356,11 @@ struct WorkerHelpView: View {
                 .disabled(state.helpSent)
 
                 HStack(spacing: 12) {
-                    Button { state.route = .payslip(state.me, .vi) } label: {
-                        SquareTile(symbol: "doc.text.fill", title: "Phiếu lương", color: Theme.blue)
+                    Button { state.route = .payslip(state.me, lang) } label: {
+                        SquareTile(symbol: "doc.text.fill", title: tx("Payslip", "Phiếu lương", lang), color: Theme.blue)
                     }
                     Button { state.route = .interpreter(state.me) } label: {
-                        SquareTile(symbol: "phone.fill", title: "Phiên dịch", color: Theme.accent)
+                        SquareTile(symbol: "phone.fill", title: tx("Interpreter", "Phiên dịch", lang), color: Theme.accent)
                     }
                 }
                 .buttonStyle(.plain)
@@ -363,7 +369,8 @@ struct WorkerHelpView: View {
             .padding(.bottom, 28)
         }
         .screen()
-        .navigationTitle("Trợ giúp")
+        .navigationTitle(tx("Help", "Trợ giúp", lang))
+        .onAppear { if text.isEmpty { text = tx("The heater in my room has been broken for 3 days.", "Máy sưởi trong phòng ở bị hỏng 3 ngày rồi.", lang) } }
     }
 }
 
@@ -388,19 +395,19 @@ struct QuizCard: View {
     @Environment(AppState.self) private var state
     var body: some View {
         let q = Talk.quiz(state.workerSite)
-        let vi = state.me.lang == .vi
+        let lang = state.workerLang
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "checklist.checked").foregroundStyle(Theme.blue)
-                Text(vi ? "Kiểm tra nhanh" : "Quick check").font(.caption.weight(.bold)).foregroundStyle(Theme.blue)
+                Text(tx("Quick check", "Kiểm tra nhanh", lang)).font(.caption.weight(.bold)).foregroundStyle(Theme.blue)
             }
-            Text(vi ? q.vi : q.en).font(.title3.weight(.bold))
+            Text(lang == .vi ? q.vi : L.t(q.en, lang)).font(.title3.weight(.bold))
             HStack(spacing: 10) {
                 ForEach(Array(q.options.enumerated()), id: \.offset) { i, o in
                     Button { pick(o) } label: {
                         VStack(spacing: 10) {
                             Pictogram(symbol: o.symbol, color: Theme.blue, size: 58)
-                            Text(vi ? o.vi : o.en).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text(lang == .vi ? o.vi : L.t(o.en, lang)).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, minHeight: 140)
@@ -412,7 +419,7 @@ struct QuizCard: View {
                 }
             }
             if state.quiz == .missed {
-                Label(vi ? "Chưa đúng. Hãy xem lại hoặc gọi phiên dịch." : "Not quite. Check again or call an interpreter.",
+                Label(tx("Not quite. Check again or call an interpreter.", "Chưa đúng. Hãy xem lại hoặc gọi phiên dịch.", lang),
                       systemImage: "arrow.uturn.backward.circle.fill")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.orange)
             }

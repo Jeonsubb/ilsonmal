@@ -137,8 +137,12 @@ struct PayslipSheet: View {
     let worker: Worker
     @State private var lang: Lang?
 
+    /// 명세서를 옮길 근로자 언어 (근로자가 열면 그 사람이 고른 화면 언어)
+    private let local: Lang
+
     init(worker: Worker, startLang: Lang?) {
         self.worker = worker
+        self.local = startLang ?? worker.lang
         _lang = State(initialValue: startLang)
     }
 
@@ -153,7 +157,7 @@ struct PayslipSheet: View {
 
     private func t(_ ko: String, _ vi: String, _ en: String) -> String {
         guard let lang else { return ko }
-        return lang == .vi ? vi : en
+        return lang == .vi ? vi : L.t(en, lang)
     }
 
     var body: some View {
@@ -161,10 +165,10 @@ struct PayslipSheet: View {
             VStack(spacing: 16) {
                 Picker("언어", selection: $lang) {
                     Text("한국어").tag(Lang?.none)
-                    Text(worker.lang.native).tag(Lang?.some(worker.lang))
+                    Text(local.native).tag(Lang?.some(local))
                 }
                 .pickerStyle(.segmented)
-                .demo("pay.lang") { withAnimation(.smooth) { lang = worker.lang } }
+                .demo("pay.lang") { withAnimation(.smooth) { lang = local } }
 
                 VStack(spacing: 6) {
                     Avatar(worker: worker, size: 52)
@@ -200,9 +204,8 @@ struct PayslipSheet: View {
                 if diff != 0 {
                     HStack(spacing: 12) {
                         Pictogram(symbol: "clock.badge.exclamationmark.fill", color: Theme.orange, size: 38)
-                        Text(t("기록 차이 \(Rules.hours(abs(diff)))시간 · 맞춘 뒤 확정",
-                               "Chênh \(Rules.hours(abs(diff))) giờ · chốt sau khi khớp",
-                               "\(Rules.hours(abs(diff)))h gap · settle first"))
+                        Text(t("기록 차이 {h}시간 · 맞춘 뒤 확정", "Chênh {h} giờ · chốt sau khi khớp", "{h} h difference · settle first")
+                               .replacingOccurrences(of: "{h}", with: Rules.hours(abs(diff))))
                             .font(.subheadline.weight(.semibold))
                         Spacer(minLength: 0)
                     }
@@ -382,7 +385,7 @@ struct InterpreterSheet: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                 VStack(alignment: .leading, spacing: 4) {
                     Text("· " + l.ko).font(.subheadline.weight(.semibold))
-                    Text("  " + l.local).font(.subheadline).foregroundStyle(.secondary)
+                    Text("  " + l.local(worker.lang)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             Divider().opacity(0.4)
@@ -401,10 +404,10 @@ struct InterpreterSheet: View {
     private func endCall() {
         if seconds < 60 { seconds = 154 }
         let lines = Talk.summary(workplace, reason: reason ?? "일 설명")
+        var texts: [Lang: String] = [:]
+        for l in Lang.allCases { texts[l] = lines.map { $0.local(l) }.joined(separator: "\n") }
         let m = ChatMessage(fromOwner: true, ko: lines.map { $0.ko }.joined(separator: "\n"),
-                            vi: lines.map { $0.local }.joined(separator: "\n"),
-                            en: lines.map { $0.local }.joined(separator: "\n"),
-                            time: AppState.clock(), kind: .call)
+                            texts: texts, time: AppState.clock(), kind: .call)
         state.chats[worker.id, default: []].append(m)
         if worker.id == state.me.id { state.workerChat.append(m) }
         withAnimation(.smooth) { ended = true }

@@ -79,6 +79,10 @@ enum Rules {
     static let minimumWage = 10_320      // 2026년 최저임금(원/시간)
     static let days = ["월", "화", "수", "목", "금", "토", "일"]
     static let daysVi = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+    static func dayLabels(_ lang: Lang) -> [String] {
+        let en = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        return lang == .vi ? daysVi : en.map { L.t($0, lang) }
+    }
 
     static func total(_ h: [Double]) -> Double { h.reduce(0, +) }
 

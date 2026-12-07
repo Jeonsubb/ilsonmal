@@ -6,16 +6,28 @@ struct CardStep: Identifiable, Hashable {
     var when: When
     var place: PlaceTerm?
     var object: ObjectTerm?
+    var task: TaskTerm
     var taskKo: String
-    var taskVi: String
-    var taskEn: String
     var until: String?
     var symbol: String = "checklist"
 
     func line(_ lang: Lang) -> String {
-        var s = lang == .vi ? taskVi : taskEn
-        if let place { s += " " + (lang == .vi ? place.vi : place.en) }
-        if let until { s += lang == .vi ? " (đến \(until) giờ)" : " (until \(until):00)" }
+        let t = task.text(lang, object: object)
+        var s = t
+        if let place {
+            let p = place.text(lang)
+            if lang.placeFirst {
+                // 장소가 앞에 오면 문장 첫 글자를 장소에 맞춘다 (우즈베크어·몽골어 등)
+                let tl = t.prefix(1).lowercased() + t.dropFirst()
+                s = p.prefix(1).uppercased() + p.dropFirst() + " " + tl
+            } else {
+                s = "\(t) \(p)"
+            }
+        }
+        if let until {
+            let u = lang == .vi ? "(đến {n} giờ)" : L.t("(until {n}:00)", lang)
+            s += " " + u.replacingOccurrences(of: "{n}", with: until)
+        }
         return s
     }
 
@@ -86,10 +98,10 @@ enum CardParser {
         if let m = firstGroup(s, "(\\d+)\\s*번\\s*(하우스|밭|라인|테이블)") {
             let n = m[1], kind = m[2]
             switch kind {
-            case "하우스": return PlaceTerm(key: kind, ko: "\(n)번 하우스", vi: "ở nhà kính số \(n)", en: "in greenhouse \(n)")
-            case "밭": return PlaceTerm(key: kind, ko: "\(n)번 밭", vi: "ở ruộng số \(n)", en: "in field \(n)")
-            case "라인": return PlaceTerm(key: kind, ko: "\(n)번 라인", vi: "ở dây chuyền số \(n)", en: "on line \(n)")
-            default: return PlaceTerm(key: kind, ko: "\(n)번 테이블", vi: "ở bàn số \(n)", en: "at table \(n)")
+            case "하우스": return PlaceTerm(key: kind, ko: "\(n)번 하우스", vi: "ở nhà kính số {n}", en: "in greenhouse {n}", n: n)
+            case "밭": return PlaceTerm(key: kind, ko: "\(n)번 밭", vi: "ở ruộng số {n}", en: "in field {n}", n: n)
+            case "라인": return PlaceTerm(key: kind, ko: "\(n)번 라인", vi: "ở dây chuyền số {n}", en: "on line {n}", n: n)
+            default: return PlaceTerm(key: kind, ko: "\(n)번 테이블", vi: "ở bàn số {n}", en: "at table {n}", n: n)
             }
         }
         return g.places.first { s.contains($0.key) }
@@ -135,10 +147,8 @@ enum CardParser {
             if let task {
                 if object == nil && task.needsObject { object = lastObject }
                 if let object { lastObject = object }
-                let objVi = task.needsObject ? object?.vi : nil
-                let objEn = task.needsObject ? object?.en : nil
                 steps.append(CardStep(when: context, place: place, object: task.needsObject ? object : nil,
-                                      taskKo: task.ko, taskVi: task.vi(objVi), taskEn: task.en(objEn), until: until, symbol: task.symbol))
+                                      task: task, taskKo: task.ko, until: until, symbol: task.symbol))
             } else if let until, !steps.isEmpty {
                 steps[steps.count - 1].until = until
             }

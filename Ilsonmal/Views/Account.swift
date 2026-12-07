@@ -173,13 +173,14 @@ struct NotificationsSheet: View {
 
 // MARK: - 근로자 내 정보 (베트남어)
 
-private func visaVi(_ v: Visa) -> String {
+private func visaName(_ v: Visa, _ l: Lang) -> String {
     switch v.code {
-    case "D-2": return "Du học"
-    case "D-4": return "Học tiếng"
-    case "E-8": return "Lao động thời vụ"
-    case "E-9": return "Lao động EPS"
-    default: return v.ko
+    case "D-2": return tx("Student", "Du học", l)
+    case "D-4": return tx("Language study", "Học tiếng", l)
+    case "E-8": return tx("Seasonal worker", "Lao động thời vụ", l)
+    case "E-9": return tx("EPS worker", "Lao động EPS", l)
+    case "F-6": return tx("Marriage migrant", "Kết hôn di trú", l)
+    default: return v.code
     }
 }
 
@@ -187,7 +188,9 @@ struct WorkerProfileSheet: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
+        @Bindable var state = state
         let me = state.me
+        let l = state.workerLang
         ScrollView {
             VStack(spacing: 16) {
                 VStack(spacing: 10) {
@@ -195,8 +198,8 @@ struct WorkerProfileSheet: View {
                     Text(me.nameLocal).font(.title2.bold())
                     Text("\(state.mySite.name) · \(state.mySite.place)").font(.subheadline).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
-                        Chip(text: "\(me.visa.code) \(visaVi(me.visa))", color: Theme.accent)
-                        Chip(text: me.lang.native, color: Theme.blue)
+                        Chip(text: "\(me.visa.code) \(visaName(me.visa, l))", color: Theme.accent)
+                        Chip(text: l.native, color: Theme.blue)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -204,24 +207,33 @@ struct WorkerProfileSheet: View {
 
                 VStack(spacing: 0) {
                     if me.visa.needsPermit {
-                        SettingsRow(symbol: "checkmark.seal.fill", color: Theme.accent, title: "Giấy phép làm thêm", value: "~ 28.02.2027")
+                        SettingsRow(symbol: "checkmark.seal.fill", color: Theme.accent, title: tx("Part-time work permit", "Giấy phép làm thêm", l), value: "~ 28.02.2027")
                         Divider().opacity(0.4)
-                        SettingsRow(symbol: "hourglass", color: Theme.orange, title: "Giờ được phép", value: "25 giờ/tuần")
+                        SettingsRow(symbol: "hourglass", color: Theme.orange, title: tx("Allowed hours", "Giờ được phép", l), value: tx("{n} h/week", "{n} giờ/tuần", l, ["n": "25"]))
                         Divider().opacity(0.4)
                     } else {
-                        SettingsRow(symbol: "calendar", color: Theme.accent, title: "Hợp đồng", value: me.visa.code == "E-8" ? "5 tháng · đến 30.04" : "1 năm")
+                        SettingsRow(symbol: "calendar", color: Theme.accent, title: tx("Contract", "Hợp đồng", l),
+                                    value: me.visa.code == "E-8" ? tx("5 months · until {d}", "5 tháng · đến {d}", l, ["d": "30.04"]) : tx("1 year", "1 năm", l))
                         Divider().opacity(0.4)
-                        SettingsRow(symbol: "house.fill", color: Theme.orange, title: "Chỗ ở", value: me.visa.code == "E-8" ? "Nhà chủ cung cấp" : "Tự lo")
+                        SettingsRow(symbol: "house.fill", color: Theme.orange, title: tx("Housing", "Chỗ ở", l),
+                                    value: me.visa.code == "E-8" ? tx("Provided by employer", "Nhà chủ cung cấp", l) : tx("Own arrangement", "Tự lo", l))
                         Divider().opacity(0.4)
                     }
-                    SettingsRow(symbol: "doc.text.fill", color: Theme.blue, title: "Phiếu lương", value: "4")
+                    SettingsRow(symbol: "doc.text.fill", color: Theme.blue, title: tx("Payslips", "Phiếu lương", l), value: "4")
                     Divider().opacity(0.4)
-                    SettingsRow(symbol: "globe", color: Theme.gray, title: "Ngôn ngữ", value: "Tiếng Việt")
+                    Menu {
+                        ForEach(Lang.allCases) { x in
+                            Button(x.native) { state.workerLang = x; state.save() }
+                        }
+                    } label: {
+                        SettingsRow(symbol: "globe", color: Theme.gray, title: tx("Language", "Ngôn ngữ", l), value: l.native)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .glassCard(padding: 14)
 
                 Button(role: .destructive) { state.logout() } label: {
-                    Text("Đăng xuất").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    Text(tx("Log out", "Đăng xuất", l)).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
@@ -229,7 +241,7 @@ struct WorkerProfileSheet: View {
             .padding(16)
         }
         .screen()
-        .navigationTitle("Tôi")
+        .navigationTitle(tx("Me", "Tôi", l))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
     }

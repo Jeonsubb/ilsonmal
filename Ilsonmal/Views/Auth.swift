@@ -416,7 +416,7 @@ struct WorkerJoinFlow: View {
     private var target: Site? {
         Workplace.allCases.map(DemoData.site).first { $0.inviteCode == d.invite.uppercased() }
     }
-    private func t(_ vi: String, _ en: String) -> String { d.wLang == .vi ? vi : en }
+    private func t(_ vi: String, _ en: String) -> String { tx(en, vi, d.wLang) }
 
     var body: some View {
         VStack(spacing: 18) {
@@ -440,30 +440,43 @@ struct WorkerJoinFlow: View {
         .background(AppBackground().ignoresSafeArea())
         .animation(.smooth, value: d.wStep)
         .animation(.smooth, value: d.wCodeSent)
+        .environment(\.layoutDirection, d.wStep > 0 && d.wLang.rtl ? .rightToLeft : .leftToRight)
+        .onAppear {
+            if let ui = state.uiLang, d.wStep == 0 { d.wLang = ui; d.wStep = 1 }
+        }
     }
 
     private var langStep: some View {
         VStack(spacing: 14) {
-            FlowTitle(title: "Chọn ngôn ngữ\nChoose your language", sub: "언어를 골라 주세요")
-            GlassList {
-                ForEach([Lang.vi, Lang.en]) { l in
-                    Button { d.wLang = l; d.wStep = 1 } label: {
-                        HStack(spacing: 14) {
-                            Text(l == .vi ? "VI" : "EN").font(.headline.weight(.heavy)).foregroundStyle(Theme.accent)
-                                .frame(width: 44, height: 44)
-                                .background(Theme.accent.opacity(0.12), in: .circle)
-                            Text(l.native).font(.title3.weight(.bold)).foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+            FlowTitle(title: "Choose your language", sub: "언어를 골라 주세요 · \(Lang.allCases.count)개 언어")
+            ScrollView {
+                GlassList {
+                    ForEach(Array(Lang.allCases.enumerated()), id: \.element) { i, l in
+                        Button { pickLang(l) } label: {
+                            HStack(spacing: 14) {
+                                Text(l.badge).font(.caption.weight(.heavy)).foregroundStyle(Theme.accent)
+                                    .frame(width: 40, height: 40)
+                                    .background(Theme.accent.opacity(0.12), in: .circle)
+                                Text(l.native).font(.title3.weight(.bold)).foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            }
+                            .padding(.vertical, 9)
+                            .contentShape(.rect)
                         }
-                        .padding(.vertical, 12)
+                        .buttonStyle(.plain)
+                        .demo("wj.lang.\(l.rawValue)") { pickLang(l) }
+                        if i < Lang.allCases.count - 1 { Divider().opacity(0.35) }
                     }
-                    .buttonStyle(.plain)
-                    .demo("wj.lang.\(l.rawValue)") { d.wLang = l; d.wStep = 1 }
-                    if l == .vi { Divider().opacity(0.35) }
                 }
+                .padding(.bottom, 20)
             }
+            .scrollIndicators(.hidden)
         }
+    }
+
+    private func pickLang(_ l: Lang) {
+        d.wLang = l; state.workerLang = l; d.wStep = 1
     }
 
     private var codeStep: some View {
@@ -530,6 +543,7 @@ struct WorkerJoinFlow: View {
     }
 
     private func finish() {
+        state.workerLang = d.wLang
         withAnimation(.smooth) { state.workerJoined = true }
         state.save()
         d.reset()

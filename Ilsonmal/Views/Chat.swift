@@ -201,7 +201,7 @@ struct OwnerThread: View {
             return
         }
         withAnimation(.smooth) {
-            state.send(to: worker.id, ko: draft, vi: tr.vi, en: tr.en, fromOwner: true)
+            state.send(to: worker.id, ko: draft, texts: tr, fromOwner: true)
             draft = ""; notice = nil
         }
     }
@@ -266,7 +266,7 @@ struct Bubble: View {
         HStack(spacing: 12) {
             Pictogram(symbol: "list.bullet.rectangle.portrait.fill", color: Theme.accent, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(ownerSide ? "할 일 카드 · \(title)" : (lang == .vi ? "Việc hôm nay" : "Today's tasks")).font(.subheadline.weight(.bold))
+                Text(ownerSide ? "할 일 카드 · \(title)" : tx("Today's tasks", "Việc hôm nay", lang)).font(.subheadline.weight(.bold))
                 Text(ownerSide ? "보냄 \(m.time)" : m.time).font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -276,7 +276,7 @@ struct Bubble: View {
 
     private var callRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(ownerSide ? "통역 통화 요약" : (lang == .vi ? "Tóm tắt cuộc gọi phiên dịch" : "Interpreter call summary"),
+            Label(ownerSide ? "통역 통화 요약" : tx("Interpreter call summary", "Tóm tắt cuộc gọi phiên dịch", lang),
                   systemImage: "phone.connection.fill")
                 .font(.subheadline.weight(.bold)).foregroundStyle(Theme.blue)
             Text(ownerSide ? m.ko : m.local(lang)).font(.subheadline)
@@ -290,7 +290,7 @@ struct Bubble: View {
 
 struct WorkerChatView: View {
     @Environment(AppState.self) private var state
-    private var lang: Lang { state.me.lang }
+    private var lang: Lang { state.workerLang }
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
 
     var body: some View {
@@ -301,7 +301,7 @@ struct WorkerChatView: View {
                         HStack(spacing: 10) {
                             StoreLogo(workplace: state.mySite.workplace, name: state.mySite.name, size: 38)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("Chủ \(state.mySite.owner)").font(.subheadline.weight(.bold))
+                                Text(tx("Employer {name}", "Chủ {name}", lang, ["name": state.mySite.owner])).font(.subheadline.weight(.bold))
                                 Text(state.mySite.name).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -341,7 +341,7 @@ struct WorkerChatView: View {
             .padding(.bottom, 10)
         }
         .screen()
-        .navigationTitle(lang == .vi ? "Tin nhắn" : "Messages")
+        .navigationTitle(tx("Messages", "Tin nhắn", lang))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -395,7 +395,7 @@ struct FaceToFaceView: View {
                 VStack(spacing: 8) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                         let mine = l.fromOwner == owner
-                        let text = owner ? l.ko : l.local
+                        let text = owner ? l.ko : l.local(workerLang)
                         HStack {
                             if mine { Spacer(minLength: 40) }
                             Text(text)
@@ -428,8 +428,8 @@ struct FaceToFaceView: View {
             HStack(spacing: 10) {
                 Image(systemName: active ? "waveform" : "mic.fill")
                     .symbolEffect(.variableColor.iterative, isActive: active)
-                Text(active ? (owner ? "듣는 중…" : (workerLang == .vi ? "Đang nghe…" : "Listening…"))
-                            : (owner ? "눌러서 말하기" : (workerLang == .vi ? "Nhấn để nói" : "Tap to speak")))
+                Text(active ? (owner ? "듣는 중…" : tx("Listening…", "Đang nghe…", workerLang))
+                            : (owner ? "눌러서 말하기" : tx("Tap to speak", "Nhấn để nói", workerLang)))
             }
             .font(.headline)
             .foregroundStyle(.white)

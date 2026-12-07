@@ -70,17 +70,25 @@ struct ComposeView: View {
                 .glassCard()
 
                 if let card = state.card {
-                    HStack {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("근로자 화면 미리보기").font(.headline)
-                        Spacer()
-                        if langs.count > 1 {
-                            Picker("언어", selection: $previewLang) {
-                                ForEach(langs) { Text($0.native).tag($0) }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(langs) { l in
+                                    let on = previewLang == l
+                                    Button { withAnimation(.smooth) { previewLang = l } } label: {
+                                        Text(l.native).font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(on ? Color.white : Color.primary)
+                                            .padding(.horizontal, 12).padding(.vertical, 7)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .glassEffect(on ? .regular.tint(Theme.accent).interactive() : .regular.interactive(), in: .capsule)
+                                    .demo("compose.lang.\(l.rawValue)") { withAnimation(.smooth) { previewLang = l } }
+                                }
                             }
-                            .pickerStyle(.segmented)
-                            .frame(width: 190)
-                            .demo("compose.lang") { withAnimation(.smooth) { previewLang = .en } }
+                            .padding(2)
                         }
+                        .demo("compose.lang") { withAnimation(.smooth) { if langs.count > 1 { previewLang = langs[1] } } }
                     }
                     .padding(.horizontal, 4)
                     CardPreview(card: card, lang: previewLang, showKorean: true)
@@ -150,7 +158,7 @@ struct StepRowCompact: View {
             Pictogram(symbol: step.symbol, size: 48)
             VStack(alignment: .leading, spacing: 3) {
                 if let w = step.when.phrase {
-                    Text(lang == .vi ? w.vi : w.en)
+                    Text(w.text(lang))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
@@ -170,9 +178,11 @@ struct StepRowCompact: View {
 struct RecipientsLine: View {
     let workers: [Worker]
     var body: some View {
-        let vi = workers.filter { $0.lang == .vi }.count
-        let en = workers.count - vi
-        HStack(spacing: 10) {
+        var counts: [(Lang, Int)] = []
+        for w in workers {
+            if let i = counts.firstIndex(where: { $0.0 == w.lang }) { counts[i].1 += 1 } else { counts.append((w.lang, 1)) }
+        }
+        return HStack(spacing: 10) {
             HStack(spacing: -10) {
                 ForEach(workers) { w in
                     Text(String(w.nameLocal.prefix(1)))
@@ -186,9 +196,10 @@ struct RecipientsLine: View {
             Text("\(workers.count)명에게")
                 .font(.subheadline.weight(.semibold))
             Spacer()
-            Text([vi > 0 ? "베트남어 \(vi)" : nil, en > 0 ? "영어 \(en)" : nil].compactMap { $0 }.joined(separator: " · "))
+            Text(counts.map { "\($0.0.ko) \($0.1)" }.joined(separator: " · "))
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 }
@@ -204,7 +215,7 @@ struct StepTile: View {
             Pictogram(symbol: step.symbol, size: big ? 64 : 54)
             VStack(alignment: .leading, spacing: 4) {
                 if let w = step.when.phrase {
-                    Text(lang == .vi ? w.vi : w.en)
+                    Text(w.text(lang))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }

@@ -2,7 +2,12 @@ import SwiftUI
 
 struct RolePickerView: View {
     @Environment(AppState.self) private var state
-    @State private var uiLang = "한국어"
+
+    /// 첫 화면 글: 한국어가 기본, 언어를 고르면 그 말로
+    private func r(_ ko: String, _ en: String, _ vi: String) -> String {
+        guard let l = state.uiLang else { return ko }
+        return tx(en, vi, l)
+    }
 
     var body: some View {
         ScrollView {
@@ -10,11 +15,12 @@ struct RolePickerView: View {
                 HStack {
                     Spacer()
                     Menu {
-                        ForEach(["한국어", "Tiếng Việt", "English"], id: \.self) { l in
-                            Button(l) { uiLang = l }
+                        Button("한국어") { state.uiLang = nil }
+                        ForEach(Lang.allCases) { l in
+                            Button(l.native) { state.uiLang = l; state.workerLang = l }
                         }
                     } label: {
-                        Label(uiLang, systemImage: "globe")
+                        Label(state.uiLang?.native ?? "한국어", systemImage: "globe")
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 8)
                     }
@@ -32,7 +38,7 @@ struct RolePickerView: View {
                             in: .rect(cornerRadius: 28))
                         .shadow(color: Theme.accent.opacity(0.3), radius: 16, y: 8)
                     Text("일손말").font(.system(size: 38, weight: .heavy))
-                    Text("말이 달라도 일은 같이")
+                    Text(r("말이 달라도 일은 같이", "Different languages, working together", "Khác ngôn ngữ, cùng làm việc"))
                         .font(.title3.weight(.medium))
                         .foregroundStyle(.secondary)
                 }
@@ -42,12 +48,15 @@ struct RolePickerView: View {
                 GlassEffectContainer(spacing: 14) {
                     VStack(spacing: 12) {
                         RoleCard(symbol: "storefront.fill", color: Theme.accent,
-                                 title: "사장님으로 시작", subtitle: "가게 · 농가 · 공장") { state.role = .owner }
+                                 title: r("사장님으로 시작", "Start as an employer", "Bắt đầu với vai trò chủ"),
+                                 subtitle: r("가게 · 농가 · 공장", "Shop · Farm · Factory", "Cửa hàng · Nông trại · Nhà máy")) { state.role = .owner }
                             .demo("role.owner") { state.role = .owner }
                         RoleCard(symbol: "person.fill", color: Theme.blue,
-                                 title: "일하는 사람으로 시작", subtitle: "Người lao động · Worker") { state.role = .worker }
+                                 title: r("일하는 사람으로 시작", "Start as a worker", "Bắt đầu với vai trò người lao động"),
+                                 subtitle: state.uiLang == nil ? "\(Lang.allCases.count)개 언어 · Worker" : r("", "Your language", "Ngôn ngữ của bạn") + " · " + (state.uiLang?.native ?? "")) { state.role = .worker }
                         RoleCard(symbol: "building.columns.fill", color: Theme.gray,
-                                 title: "기관 담당자 로그인", subtitle: "시군 · 농협 · 지원센터") { state.role = .agency }
+                                 title: r("기관 담당자 로그인", "Agency staff login", "Đăng nhập cán bộ cơ quan"),
+                                 subtitle: r("시군 · 농협 · 지원센터", "City · County · Support center", "Chính quyền · Hợp tác xã · Trung tâm hỗ trợ")) { state.role = .agency }
                     }
                 }
 
@@ -57,7 +66,7 @@ struct RolePickerView: View {
                     SignupDraft.shared.step = 1
                     state.role = .owner
                 } label: {
-                    Text("이미 쓰고 있어요 · ").foregroundStyle(.secondary) + Text("로그인").foregroundStyle(Theme.accent).bold()
+                    Text(r("이미 쓰고 있어요 · ", "Already a member · ", "Đã có tài khoản · ")).foregroundStyle(.secondary) + Text(r("로그인", "Log in", "Đăng nhập")).foregroundStyle(Theme.accent).bold()
                 }
                 .font(.subheadline)
                 .buttonStyle(.plain)

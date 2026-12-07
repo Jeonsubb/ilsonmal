@@ -39,6 +39,10 @@ final class AppState {
     var agencyIn = false
     var phone = ""
     var storeName: String? = nil
+    /// 근로자 화면 언어 (첫 화면 언어 메뉴·가입 때 고른 언어)
+    var workerLang: Lang = .vi
+    /// 첫 화면에서 고른 언어. nil 이면 한국어
+    var uiLang: Lang? = nil
 
     var ownerTab: OwnerTab = .today
     var workerTab: WorkerTab = .today
@@ -77,8 +81,14 @@ final class AppState {
     func makeCard() { card = CardParser.parse(composeText, site: site) }
 
     func send(to workerID: String, ko: String, vi: String, en: String, fromOwner: Bool, urgent: Bool = false) {
+        var t: [Lang: String] = [:]
+        for l in Lang.allCases { t[l] = l == .vi ? vi : L.t(en, l) }
+        send(to: workerID, ko: ko, texts: t, fromOwner: fromOwner, urgent: urgent)
+    }
+
+    func send(to workerID: String, ko: String, texts: [Lang: String], fromOwner: Bool, urgent: Bool = false) {
         let now = Self.clock()
-        let m = ChatMessage(fromOwner: fromOwner, ko: ko, vi: vi, en: en, time: now, urgent: urgent)
+        let m = ChatMessage(fromOwner: fromOwner, ko: ko, texts: texts, time: now, urgent: urgent)
         chats[workerID, default: []].append(m)
         if workerID == me.id && (workplace == workerSite || !fromOwner) { workerChat.append(m) }
     }
@@ -112,6 +122,8 @@ final class AppState {
         let d = UserDefaults.standard
         if let w = d.string(forKey: "workplace"), let wp = Workplace(rawValue: w) { s.workplace = wp }
         if let w = d.string(forKey: "workerSite"), let wp = Workplace(rawValue: w) { s.workerSite = wp }
+        if let l = d.string(forKey: "wlang"), let lang = Lang(rawValue: l) { s.workerLang = lang }
+        if let l = d.string(forKey: "uilang"), let lang = Lang(rawValue: l) { s.uiLang = lang; s.workerLang = lang }
         if let r = d.string(forKey: "role"), let role = Role(rawValue: r) {
             s.role = role
             let onboard = d.string(forKey: "onboard") == "1"
@@ -154,7 +166,7 @@ final class AppState {
             if parts.count == 2, let w = s.worker(parts[1]) {
                 switch parts[0] {
                 case "permit": s.route = .permit(w)
-                case "payslip": s.route = .payslip(w, s.role == .worker ? .vi : nil)
+                case "payslip": s.route = .payslip(w, s.role == .worker ? s.workerLang : nil)
                 case "interpreter": s.route = .interpreter(w)
                 default: break
                 }
@@ -176,6 +188,7 @@ enum Session {
         d.set(s.workerSite.rawValue, forKey: "session.workerSite")
         d.set(s.storeName, forKey: "session.storeName")
         d.set(s.phone, forKey: "session.phone")
+        d.set(s.workerLang.rawValue, forKey: "session.workerLang")
     }
     static func restore(into s: AppState) {
         guard let r = d.string(forKey: "session.role"), let role = Role(rawValue: r), role != .none else { return }
@@ -187,9 +200,10 @@ enum Session {
         s.agencyIn = d.bool(forKey: "session.agencyIn")
         s.storeName = d.string(forKey: "session.storeName")
         s.phone = d.string(forKey: "session.phone") ?? ""
+        if let l = d.string(forKey: "session.workerLang"), let lang = Lang(rawValue: l) { s.workerLang = lang }
     }
     static func clear() {
-        for k in ["role", "ownerReady", "workerJoined", "agencyIn", "workplace", "workerSite", "storeName", "phone"] {
+        for k in ["role", "ownerReady", "workerJoined", "agencyIn", "workplace", "workerSite", "storeName", "phone", "workerLang"] {
             d.removeObject(forKey: "session." + k)
         }
     }
