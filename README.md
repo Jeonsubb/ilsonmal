@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" width="96" alt="일손말 앱 아이콘">
+<img src="docs/icon.png" width="88" alt="일손말 앱 아이콘">
 
 # 일손말
 
@@ -9,28 +9,32 @@
 외국인과 함께 일하는 작은 일터(가게·농가·공장)를 위한<br>
 다국어 작업지시·근무기록 iOS 앱
 
-![시제품 v0.6](https://img.shields.io/badge/%EC%8B%9C%EC%A0%9C%ED%92%88-v0.6-1F7A55)
-![iOS 26+](https://img.shields.io/badge/iOS-26%2B-000000?logo=apple&logoColor=white)
-![Swift 5](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)
-![SwiftUI Liquid Glass](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF)
-![지원 언어 19개](https://img.shields.io/badge/%EC%A7%80%EC%9B%90%20%EC%96%B8%EC%96%B4-19%EA%B0%9C-2E8B63)
-![외부 라이브러리 없음](https://img.shields.io/badge/%EC%99%B8%EB%B6%80%20%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC-%EC%97%86%EC%9D%8C-8E8E93)
+![2026 지역사회 문제해결 아이디어 경진대회](https://img.shields.io/badge/2026-%EC%A7%80%EC%97%AD%EC%82%AC%ED%9A%8C%20%EB%AC%B8%EC%A0%9C%ED%95%B4%EA%B2%B0%20%EC%95%84%EC%9D%B4%EB%94%94%EC%96%B4%20%EA%B2%BD%EC%A7%84%EB%8C%80%ED%9A%8C-1F7A55?style=flat-square)
+![시제품 v0.6](https://img.shields.io/badge/%EC%8B%9C%EC%A0%9C%ED%92%88-v0.6-5E7D6E?style=flat-square)
+![iOS 26+](https://img.shields.io/badge/iOS-26%2B-3A3A3C?style=flat-square&logo=apple&logoColor=white)
+![SwiftUI Liquid Glass](https://img.shields.io/badge/SwiftUI-Liquid%20Glass-40638F?style=flat-square&logo=swift&logoColor=white)
+![지원 언어 19개](https://img.shields.io/badge/%EC%A7%80%EC%9B%90%20%EC%96%B8%EC%96%B4-19%EA%B0%9C-6B7F8E?style=flat-square)
+
+[화면](#화면) · [동작 방식](#동작-방식) · [주요 기능](#주요-기능) · [실행](#실행)
 
 </div>
+
+<br>
+
+<p align="center">
+  <img src="docs/readme/hero.jpg" width="100%" alt="할 일 보내기, 크메르어 근로자 화면, 번역 대화, 사장님 오늘 현황">
+  <br>
+  <sub>사장님이 한국어로 할 일을 쓰면 → 근로자는 자기 언어 카드로 받고 → 대화는 서로의 말로 옮겨지고 → 사장님은 오늘 현황에서 확인할 일을 봅니다</sub>
+</p>
+
+## 일손말은
+
+사장님은 평소처럼 한국어로 지시를 쓰고, 근로자는 자기 나라 말로 된 그림 카드로 받습니다. 지시는 업종별 용어집으로 나눠서 옮기고, "대충", "알아서"처럼 옮겨도 뜻이 전해지지 않는 말은 보내기 전에 쉬운 한국어 문장으로 바꾸도록 권합니다. 근로자가 "이해했어요"를 누르면 안전 항목 그림 문제로 한 번 더 확인하고, 출퇴근은 사장님과 근로자 양쪽 기록을 맞춰 봅니다.
 
 > 2026년 지역사회 문제해결 아이디어 경진대회(전남대학교 창업중심대학사업단) 출품작<br>
 > 팀: 전동훈, 이영민, 권윤재, 임도균 (부산대학교 정보컴퓨터공학부)
 
-## 목차
-
-- [화면 미리보기](#화면-미리보기)
-- [주요 기능](#주요-기능)
-- [지원 언어](#지원-언어)
-- [구조](#구조)
-- [실행](#실행)
-- [알림](#알림)
-
-## 화면 미리보기
+## 화면
 
 ### 사장님
 
@@ -87,6 +91,23 @@
   </tr>
 </table>
 
+## 동작 방식
+
+```mermaid
+flowchart LR
+    A["사장님 한국어 지시<br/>(글 또는 음성)"] --> B["업종별 용어집으로 나누기<br/>CardParser · Glossary"]
+    B -- "모호하거나 모르는 말" --> C["쉬운 한국어 문장 제안"]
+    C --> A
+    B -- "보낼 수 있음" --> D["근로자 언어 할 일 카드<br/>번역 표 l10n.json"]
+    D --> E["근로자 응답<br/>이해했어요 → 그림 문제<br/>모르겠어요"]
+    E --> G["사장님 오늘 현황<br/>확인할 일"]
+    H["양쪽 출퇴근 기록<br/>체류자격별 허용 시간 · Rules"] --> G
+```
+
+- 지시문을 문장과 "그리고", "~하고" 같은 이음말 단위로 나눈 뒤, 가게·농가·공장 용어집에서 시간대·장소·대상·작업·마감 시각과 주의 사항을 찾아 카드 한 줄씩으로 만듭니다. 용어집에 없는 표현은 옮기지 않고 보내기 전에 되묻습니다.
+- 번역은 앱 안의 용어집과 번역 표(`Resources/l10n.json`)로 처리합니다.
+- 오늘 현황의 "확인할 일"은 허가 근무처가 다른 경우, 허가 시간을 넘길 예정인 경우, 양쪽 근무 기록이 다른 경우, 할 일을 이해하지 못한 경우를 모아 보여 줍니다.
+
 ## 주요 기능
 
 | 기능 | 설명 |
@@ -105,6 +126,17 @@
 - **고용허가제 송출국 17개국 언어**: 베트남어 · 필리핀어 · 중국어 · 태국어 · 인도네시아어 · 크메르어 · 네팔어 · 미얀마어 · 우즈베크어 · 몽골어 · 싱할라어 · 벵골어 · 우르두어 · 키르기스어 · 타지크어 · 라오어 · 테툼어
 - **추가 언어**: 영어 · 러시아어
 
+## 기술 스택
+
+| 영역 | 사용 기술 |
+| --- | --- |
+| 화면 | SwiftUI, iOS 26 Liquid Glass (`glassEffect`, `GlassEffectContainer`) |
+| 상태 | Observation (`@Observable` AppState) |
+| 음성 | Speech (한국어 받아쓰기), AVSpeechSynthesizer (근로자 카드 읽어 주기) |
+| 차트·QR | Swift Charts (기관 화면), Core Image (초대 QR 코드) |
+| 번역 | 업종별 용어집 `Engine/Glossary.swift`, 번역 표 `Resources/l10n.json` |
+| 외부 라이브러리 | 없음 |
+
 ## 구조
 
 ```
@@ -120,19 +152,29 @@ Ilsonmal/
 └── Assets.xcassets 앱 아이콘, 강조 색
 ```
 
-SwiftUI, iOS 26 Liquid Glass(`glassEffect`, `GlassEffectContainer`)로 구현했으며 외부 라이브러리를 사용하지 않습니다.
-
 ## 실행
 
 Xcode 26에서 `Ilsonmal.xcodeproj`를 열고 iPhone 시뮬레이터로 실행합니다.
 
-시연용 실행 인자를 주면 원하는 화면에서 바로 시작할 수 있습니다.
+```bash
+git clone https://github.com/Jeonsubb/ilsonmal.git
+open ilsonmal/Ilsonmal.xcodeproj
+```
+
+<details>
+<summary>시연용 실행 인자</summary>
+
+<br>
+
+시연용 실행 인자를 주면 원하는 화면에서 바로 시작할 수 있습니다. Xcode의 Edit Scheme → Run → Arguments Passed On Launch에 넣습니다.
 
 | 실행 인자 | 시작 화면 |
 | --- | --- |
 | `-role worker -workerSite farm -wlang km` | 농가 근로자 화면(크메르어) |
 | `-role owner -tab compose -workplace farm -compose unknown` | 농가 사장님의 할 일 보내기 화면(모호한 지시 예시) |
 | `-autoplay owner` (`worker` · `hours` · `agency`) | 시연 영상 촬영용 자동 재생 |
+
+</details>
 
 ## 알림
 
